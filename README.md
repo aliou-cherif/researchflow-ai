@@ -1,6 +1,6 @@
 # ResearchFlow AI
 
-ResearchFlow is a Python research assistant for the SuDu AI Engineer Intern assessment. It searches a small collection of public technical sources, checks whether the evidence covers the question, and returns cited findings and recommendations. The command-line interface runs the same four-node LangGraph workflow in both modes. Offline mode is deterministic and needs no account.
+ResearchFlow is a Python research assistant for the SuDu AI Engineer Intern assessment. Its Streamlit workspace and CLI use the same four-node LangGraph workflow to search public technical sources, check coverage and return cited answers. Offline mode is deterministic and needs no account.
 
 ## Set up on Windows
 
@@ -15,6 +15,20 @@ $py = '.\.venv\Scripts\python.exe'
 ```
 
 Using the interpreter directly works without activating the environment. For an existing checkout with a configured environment, begin with the `$py` assignment.
+
+## Open the research workspace
+
+From the repository root, run the following command and open the local address printed in the terminal.
+
+```powershell
+.\.venv\Scripts\python.exe -m streamlit run streamlit_app.py
+```
+
+The default address is `http://127.0.0.1:8501`. Select an example or type a question. Try comparing IDS and IPS, then ask “What if the company has a limited budget?” Open **Cited passages** for the publisher, location, passage text and original link. **Research activity** shows recorded queries, results, coverage gaps, routing and provider calls. The sidebar selects the mode for the next submission. Each completed answer with available metadata shows its actual mode.
+
+Bookmark the address including `?thread=...`, or copy the current conversation ID and use **Resume a conversation**. Restart the app with the same database to restore the messages. **New conversation** creates a separate thread. The CLI and workspace share `.runtime/research.sqlite` by default. Detailed source cards and activity belong to the latest completed pair. Earlier messages retain their saved answer text and bibliography.
+
+Groq mode sends the question, bounded history and selected evidence to the provider. Its configuration indicator reports local credential presence. Use public questions and keep the local database private. Offline mode uses the bundled corpus. The server binds to loopback and Streamlit usage telemetry is disabled. [Batch 02 verification and remaining checks](docs/batch-02.md)
 
 ## Run the offline demonstration
 
