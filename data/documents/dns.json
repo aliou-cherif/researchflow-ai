@@ -1,0 +1,65 @@
+{
+  "source_id": "RFC1034",
+  "title": "Domain Names – Concepts and Facilities",
+  "publisher": "RFC Editor",
+  "url": "https://www.rfc-editor.org/rfc/rfc1034",
+  "passages": [
+    {
+      "id": "D-ZONE",
+      "locator": "RFC 1034 (1987), section 4.2",
+      "text": "A DNS zone is the part of the domain name tree administered as one unit. An authoritative server holds the zone's data. Delegation gives another zone responsibility for a subtree.",
+      "topics": [
+        "DNS",
+        "delegation",
+        "authoritative servers"
+      ],
+      "facets": [
+        "overview",
+        "mechanism"
+      ]
+    },
+    {
+      "id": "D-RECURSE",
+      "locator": "RFC 1034 (1987), section 4.3.1",
+      "text": "A recursive resolver takes responsibility for obtaining an answer or reporting an error. With iterative resolution, a server can return a referral and the requester continues the lookup.",
+      "topics": [
+        "DNS",
+        "recursive resolution",
+        "resolvers"
+      ],
+      "facets": [
+        "overview",
+        "mechanism"
+      ]
+    },
+    {
+      "id": "D-TTL",
+      "locator": "RFC 1034 (1987), section 3.6",
+      "text": "A DNS record's time to live (TTL) limits how long a resolver may reuse the cached record. The interval is measured in seconds. A zero TTL restricts use to the current transaction.",
+      "topics": [
+        "DNS",
+        "TTL",
+        "caching"
+      ],
+      "facets": [
+        "overview",
+        "mechanism"
+      ]
+    },
+    {
+      "id": "D-CACHE",
+      "locator": "RFC 1034 (1987), sections 2.2 and 3.6",
+      "text": "Caching reduces repeated DNS queries to remote servers. A shorter TTL limits how long an older answer can remain in a cache after a change, at the cost of more frequent lookups.",
+      "topics": [
+        "DNS",
+        "TTL",
+        "caching"
+      ],
+      "facets": [
+        "advantages",
+        "disadvantages",
+        "trade-offs"
+      ]
+    }
+  ]
+}

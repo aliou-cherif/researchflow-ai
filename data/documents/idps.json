@@ -31,7 +31,7 @@
     {
       "id": "D-PILOT",
       "locator": "Sections 4.3.4 and 4.4.1, prevention and implementation",
-      "text": "Monitoring would-be prevention actions allows operators to tune rules before enabling blocking. Sensor placement and planned testing affect the deployment.",
+      "text": "An IDS/IPS pilot can monitor would-be prevention actions so operators can tune rules before enabling inline blocking. Sensor placement and planned testing affect the deployment.",
       "topics": [
         "IDS",
         "IPS"
@@ -40,6 +40,20 @@
         "deployment"
       ],
       "application": "Pilot monitoring at a critical network boundary. Review alerts with the team, then enable inline blocking for tested rules where an interruption is acceptable."
+    },
+    {
+      "id": "D-IDPS-ERROR",
+      "locator": "Section 2.2, accuracy and tuning (2007)",
+      "text": "A false positive labels legitimate activity as suspicious. A false negative misses an incident. Adjusting detection sensitivity can reduce one error while increasing the other and changing the workload for analysts.",
+      "topics": [
+        "IDS",
+        "IPS",
+        "false alarms"
+      ],
+      "facets": [
+        "disadvantages",
+        "trade-offs"
+      ]
     }
   ]
 }

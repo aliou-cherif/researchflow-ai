@@ -1,0 +1,36 @@
+{
+  "source_id": "NIST-AIRMF1",
+  "title": "Artificial Intelligence Risk Management Framework (AI RMF 1.0)",
+  "publisher": "NIST",
+  "url": "https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.100-1.pdf",
+  "passages": [
+    {
+      "id": "D-AI-TEST",
+      "locator": "Section 3.1, valid and reliable (2023)",
+      "text": "Accuracy measurements are more informative when test data reflect the expected conditions of use. Documenting the test method and reporting results for different data segments can expose performance differences.",
+      "topics": [
+        "AI risk management",
+        "evaluation",
+        "test data"
+      ],
+      "facets": [
+        "measurement",
+        "mechanism"
+      ]
+    },
+    {
+      "id": "D-AI-REVIEW",
+      "overview_topics": ["independent review"],
+      "locator": "MEASURE 1.3 (2023)",
+      "text": "Independent assessors or internal experts outside the original development team can participate in regular AI assessments. Domain experts, users and affected communities can supply additional perspectives.",
+      "topics": [
+        "AI risk management",
+        "independent review"
+      ],
+      "facets": [
+        "measurement",
+        "advantages"
+      ]
+    }
+  ]
+}

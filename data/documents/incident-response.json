@@ -1,0 +1,48 @@
+{
+  "source_id": "NIST-800-61R3",
+  "title": "Incident Response Recommendations and Considerations for Cybersecurity Risk Management",
+  "publisher": "NIST",
+  "url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-61r3.pdf",
+  "passages": [
+    {
+      "id": "D-IR-TRIAGE",
+      "locator": "Table 3, RS.MA-02 (2025)",
+      "text": "Triage begins by checking whether the reported event is a cybersecurity incident. Responders then estimate severity to inform how the incident is handled.",
+      "topics": [
+        "incident response",
+        "triage"
+      ],
+      "facets": [
+        "mechanism",
+        "deployment"
+      ]
+    },
+    {
+      "id": "D-IR-RESTORE",
+      "locator": "Table 3, RC.RP-03 (2025)",
+      "text": "Before restoration, check backups and other recovery assets for corruption or signs of compromise. Restoring a damaged copy can undermine recovery.",
+      "topics": [
+        "incident response",
+        "backups",
+        "recovery"
+      ],
+      "facets": [
+        "recovery",
+        "deployment"
+      ]
+    },
+    {
+      "id": "D-IR-LEARN",
+      "locator": "Section 2 and table 2, Identify–Improvement (2025)",
+      "text": "Incident response lessons can inform improvements throughout the cybersecurity program. Teams can apply urgent lessons during response rather than waiting for a final review.",
+      "topics": [
+        "incident response",
+        "lessons learned"
+      ],
+      "facets": [
+        "advantages",
+        "improvement"
+      ]
+    }
+  ]
+}

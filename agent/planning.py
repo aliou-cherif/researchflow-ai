@@ -3,6 +3,7 @@ import re
 
 from .state import Call, Objective, Passage, ToolName
 from .tools import tokens
+from .contracts import MAX_QUERY
 
 SUBJECTS = {
     "IDS": r"ids|idps|intrusion detection(?: systems?)?",
@@ -21,6 +22,7 @@ ASPECTS = {
     "advantages": r"advantages?|benefits?|strengths?|trade[- ]?offs?",
     "deployment": r"deploy(?:ment|ing)?|strategy|rollout|implement(?:ation)?|recommend(?:ation[s]?)?",
     "budget": r"budget|afford(?:able)?|low[- ]cost|licen[cs](?:e|ing)|cheap(?:er)?",
+    "disadvantages": r"disadvantages?|drawbacks?|limitations?|downsides?",
 }
 HINTS = {
     "overview": "definition role comparison", "advantages": "benefits strengths tradeoffs",
@@ -29,47 +31,77 @@ HINTS = {
 FILLER = set(tokens("explain describe tell me please give provide discuss summarize list also "
                     "about between each both company has have limited enterprise approach system systems "
                     "if then why under constraints using use work works could more detail again "
-                    "would you your their main key us go into elaborate on those"))
+                    "would you your their main key us go into elaborate on those previously discussed mentioned earlier were"))
+
+# Recognize explicit exclusion clauses separately, before matching positive aspects.
+NEGATIVE = re.compile(r"\b(?:but\s+)?(?:(?:do not|don't|without)\s+"
+                      r"(?:discuss(?:ing)?|cover(?:ing)?|mention(?:ing)?|includ(?:e|ing))|"
+                      r"exclude|excluding|omit|omitting|skip|avoid)\s+([^,.;?!]+)", re.I)
+
+
+def exclusions(question: str) -> list[str]:
+    return [m.group(1).strip()[:100] for m in NEGATIVE.finditer(question)]
+
+
+def positive_scope(text: str) -> str:
+    return NEGATIVE.sub("", text).strip(" ,.;")
+
+
+def excluded(text: str, terms: list[str]) -> bool:
+    for term in terms:
+        if _matches(re.escape(term), text):
+            return True
+        if _matches(r"deploy\w*|rollout", term) and _matches(r"deploy\w*|rollout|pilot|placement", text):
+            return True
+    return False
 
 
 def _matches(pattern: str, text: str) -> bool:
     return bool(re.search(r"\b(?:" + pattern + r")\b", text, re.I))
 
 
-def subjects(text: str) -> list[str]:
-    found = [topic for topic, pattern in SUBJECTS.items() if _matches(pattern, text)]
+def aspects_of(text: str) -> list[str]:
+    return [facet for facet, pattern in ASPECTS.items() if _matches(pattern, text)]
+
+
+def subjects(text: str, patterns=None) -> list[str]:
+    found = [topic for topic, pattern in (patterns or SUBJECTS).items() if _matches(pattern, text)]
     if "AI risk management" in found:
         found.remove("artificial intelligence")
     return found
 
 
-def plan_turn(question: str, previous: str, prior_topics: list[str]) -> tuple[str, list[str], list[Objective]]:
-    topics = subjects(question)
+def plan_turn(question: str, previous: str, prior_topics: list[str],
+              corpus_topics=()) -> tuple[str, list[str], list[Objective]]:
+    positive = NEGATIVE.sub("", question)
+    # Keep the curated aliases first so existing common-topic plans remain stable.
+    patterns = {**SUBJECTS, **{t: re.escape(t) for t in corpus_topics if t not in SUBJECTS}}
+    topics = subjects(positive, patterns)
     followup = bool(previous and _matches(
         r"what if|what about|how about|they|them|their|it|that|those|the company|"
-        r"limited budget|elaborate|tell me more", question))
+        r"limited budget|elaborate|tell me more|previously|earlier", positive))
     contextual = followup and not (set(topics) - {"small business"})
     if contextual:
         topics = list(dict.fromkeys([*prior_topics, *topics]))
     resolved = f"{previous[-1000:]} / Follow-up: {question}" if contextual else question
     # Split at a new action, preserving lists such as "IDS, IPS and firewalls".
     clauses = re.split(r"(?:,\s*(?:and\s+)?|\s+and\s+|;\s*)(?=explain\b|recommend\b|"
-                       r"compare\b|define\b|describe\b|what\b|how\b|deploy\b)", question, flags=re.I)
+                       r"compare\b|define\b|describe\b|what\b|how\b|deploy\b)", positive, flags=re.I)
     active = prior_topics if contextual else []
     objectives: list[tuple[str, str, str]] = []
     for clause in clauses:
-        named = subjects(clause)
+        named = subjects(clause, patterns)
         if set(named) - {"small business"}:
             active = named
         else:
             active = list(dict.fromkeys([*active, *named]))
-        facets = [facet for facet, pattern in ASPECTS.items() if _matches(pattern, clause)]
+        facets = aspects_of(clause)
         for topic in active:
             for facet in facets or ["overview"]:
                 if topic != "small business" or len(active) == 1 or facet in {"budget", "deployment"}:
                     objectives.append((topic, facet, ""))
         residue = clause
-        for pattern in [*SUBJECTS.values(), *ASPECTS.values()]:
+        for pattern in [*patterns.values(), *ASPECTS.values()]:
             residue = re.sub(r"\b(?:" + pattern + r")\b", " ", residue, flags=re.I)
         specifics = list(dict.fromkeys(t for t in tokens(residue) if t not in FILLER))
         if specifics or not active:
@@ -81,12 +113,12 @@ def plan_turn(question: str, previous: str, prior_topics: list[str]) -> tuple[st
 
 
 def query_for(obj: Objective) -> str:
-    return " ".join(filter(None, [obj["topic"], obj["detail"] or obj["facet"]]))
+    return obj.get("query") or " ".join(filter(None, [obj["topic"], obj["detail"] or obj["facet"]]))[:MAX_QUERY]
 
 
 def first_call(obj: Objective) -> Call:
     tool: ToolName = "documents" if obj["facet"] == "deployment" or obj["topic"] == "small business" else "simulated_web"
-    return Call(tool=tool, query=query_for(obj))
+    return Call(tool=obj.get("tool", tool), query=query_for(obj))
 
 
 def initial_calls(objectives: list[Objective]) -> list[Call]:
@@ -96,7 +128,7 @@ def initial_calls(objectives: list[Objective]) -> list[Call]:
     for objective in objectives:
         call = first_call(objective)
         terms_by_tool.setdefault(call["tool"], []).extend(call["query"].split())
-    return [Call(tool=tool, query=" ".join(dict.fromkeys(terms)))
+    return [Call(tool=tool, query=" ".join(dict.fromkeys(terms))[:MAX_QUERY])
             for tool, terms in terms_by_tool.items()]
 
 
@@ -119,8 +151,10 @@ def retries(missing: list[Objective], attempted: list[Call]) -> list[Call]:
         first = first_call(obj)["tool"]
         alternate: ToolName = "documents" if first == "simulated_web" else "simulated_web"
         choices = [Call(tool=alternate, query=base), Call(tool=first, query=base)]
+        if "query" in obj:
+            choices.append(Call(tool=alternate, query=obj["topic"][:MAX_QUERY]))
         if obj["facet"] in HINTS:
-            choices.append(Call(tool="documents", query=f"{base} {HINTS[obj['facet']]}"))
+            choices.append(Call(tool="documents", query=f"{base} {HINTS[obj['facet']]}"[:MAX_QUERY]))
         for choice in choices:
             if len(unique_calls([*attempted, choice])) > len(attempted):
                 candidates.append(choice)

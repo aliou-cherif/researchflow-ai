@@ -85,14 +85,16 @@
   },
   {
     "id": "W-SURI",
-    "overview_topics": ["Suricata"],
+    "overview_topics": [
+      "Suricata"
+    ],
     "application": "Evaluate Suricata on a small pilot before buying a commercial license. Include sensor hardware and staff time in the comparison.",
     "source_id": "OISF-SURICATA",
     "title": "What is Suricata",
     "publisher": "Open Information Security Foundation",
     "url": "https://docs.suricata.io/en/latest/what-is-suricata.html",
     "locator": "Project overview and license, sections 1 and 1.1.1",
-    "text": "Suricata is open-source software that supports both network intrusion detection and inline prevention. Its GPL license permits commercial use.",
+    "text": "Suricata supports both network intrusion detection and inline prevention. OISF makes the open-source software free to use, including for commercial use under the GPL.",
     "topics": [
       "Suricata",
       "IDS",
@@ -103,5 +105,38 @@
       "overview"
     ],
     "keywords": "open source budget licensing engine IDS IPS"
+  },
+  {
+    "id": "W-AISYS",
+    "locator": "2023 edition, executive summary",
+    "text": "An AI system produces outputs such as recommendations, decisions or predictions for specified objectives. Its outputs can influence a physical or virtual environment, and its degree of autonomy can vary.",
+    "topics": [
+      "artificial intelligence"
+    ],
+    "facets": [
+      "overview"
+    ],
+    "source_id": "NIST-AIRMF1",
+    "title": "Artificial Intelligence Risk Management Framework (AI RMF 1.0)",
+    "publisher": "NIST",
+    "url": "https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.100-1.pdf",
+    "keywords": "artificial intelligence AI system definition prediction decision autonomy"
+  },
+  {
+    "id": "W-DNS",
+    "locator": "RFC 1034 (1987), sections 2.4 and 3",
+    "text": "DNS organizes names in a hierarchy. Resource records associate names with information, and resolvers query name servers to obtain that information for clients.",
+    "topics": [
+      "DNS",
+      "name resolution"
+    ],
+    "facets": [
+      "overview"
+    ],
+    "source_id": "RFC1034",
+    "title": "Domain Names – Concepts and Facilities",
+    "publisher": "RFC Editor",
+    "url": "https://www.rfc-editor.org/rfc/rfc1034",
+    "keywords": "DNS domain name system network names resolver authoritative resource records"
   }
 ]

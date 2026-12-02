@@ -140,7 +140,7 @@ def test_new_clause_can_change_subject_without_inventing_objectives(tmp_path):
     assert [(o["topic"], o["facet"]) for o in state["objectives"]] == [
         ("firewalls", "overview"), ("IPS", "advantages")]
     assert "[W-FW]" in state["answer"] and "[D-INLINE]" in state["answer"]
-    assert broad["gaps"] and "Sources" not in broad["answer"]
+    assert not broad["gaps"] and "[W-AISYS]" in broad["answer"] and "[W-AI]" not in broad["answer"]
     assert not narrow["gaps"] and "[W-AI]" in narrow["answer"]
 
 

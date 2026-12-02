@@ -1,0 +1,44 @@
+{
+  "source_id": "NIST-800-207",
+  "title": "Zero Trust Architecture",
+  "publisher": "NIST",
+  "url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-207.pdf",
+  "passages": [
+    {
+      "id": "D-ZT-SESSION",
+      "locator": "Section 2.1, tenet 3 (2020)",
+      "text": "A zero trust access decision covers an individual resource and session. Permission for one resource does not automatically extend to another.",
+      "topics": [
+        "zero trust",
+        "resource access"
+      ],
+      "facets": [
+        "mechanism"
+      ]
+    },
+    {
+      "id": "D-ZT-POLICY",
+      "locator": "Section 2.1, tenet 4 (2020)",
+      "text": "Zero trust policy can weigh the requesting identity, device state and characteristics of the resource. The decision can change as these inputs change.",
+      "topics": [
+        "zero trust",
+        "dynamic policy"
+      ],
+      "facets": [
+        "mechanism"
+      ]
+    },
+    {
+      "id": "D-ZT-ENGINE",
+      "locator": "Section 3, logical components (2020)",
+      "text": "The zero trust policy engine decides whether access is allowed. The policy administrator acts on that decision by establishing or ending the communication path through an enforcement point.",
+      "topics": [
+        "zero trust",
+        "policy engine"
+      ],
+      "facets": [
+        "mechanism"
+      ]
+    }
+  ]
+}

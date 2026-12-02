@@ -1,0 +1,47 @@
+{
+  "source_id": "NIST-800-41R1",
+  "title": "Guidelines on Firewalls and Firewall Policy",
+  "publisher": "NIST",
+  "url": "https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-41r1.pdf",
+  "passages": [
+    {
+      "id": "D-FW-STATE",
+      "locator": "Section 2.1.2 (2009)",
+      "text": "Stateful inspection records active connections in a state table. A firewall can use this context when deciding whether a packet belongs to an established connection.",
+      "topics": [
+        "firewalls",
+        "stateful inspection"
+      ],
+      "facets": [
+        "mechanism",
+        "overview"
+      ]
+    },
+    {
+      "id": "D-FW-RULE",
+      "locator": "Section 4 (2009)",
+      "text": "A default-deny firewall policy permits traffic only when an explicit rule authorizes it. This applies to traffic arriving at the boundary and traffic leaving it.",
+      "topics": [
+        "firewalls",
+        "default deny"
+      ],
+      "facets": [
+        "policy",
+        "deployment"
+      ]
+    },
+    {
+      "id": "D-FW-PACKET",
+      "locator": "Section 2.1.1 (2009)",
+      "text": "Packet filtering checks header fields such as source and destination addresses, protocol and ports. Stateless filtering evaluates each packet independently of earlier traffic.",
+      "topics": [
+        "firewalls",
+        "packet filtering"
+      ],
+      "facets": [
+        "mechanism",
+        "overview"
+      ]
+    }
+  ]
+}

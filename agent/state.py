@@ -33,6 +33,8 @@ class Objective(TypedDict):
     topic: str
     facet: str
     detail: str
+    query: NotRequired[str]
+    tool: NotRequired[ToolName]
 
 
 class Call(TypedDict):
@@ -67,3 +69,11 @@ class ResearchState(TypedDict, total=False):
     errors: list[str]
     mode: str
     answer: str
+    constraints: list[str]
+    exclusions: list[str]
+    budget_notes: list[str]
+    provider_calls: int
+    support_quotes: dict[str, dict[str, str]]
+    assessed: dict[str, list[str]]
+    generation: str
+    sources: list[Passage]
