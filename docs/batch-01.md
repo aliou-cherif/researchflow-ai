@@ -1,6 +1,6 @@
 # Batch 01 checkpoint
 
-3 December 2026, Malaysia time. The offline core passed the behavior suite in two Windows Python environments. Live account access remains pending credential configuration.
+3 December 2026, Malaysia time. The offline core passed verification in two Windows Python environments. The authenticated follow-up verified Groq planning and evidence selection on the owner's account with `openai/gpt-oss-120b`.
 
 ## Implemented and executed
 
@@ -74,7 +74,7 @@ $py = '.\.venv\Scripts\python.exe'
 & $py -m pytest -q
 ```
 
-The import command printed `3.13.17 3.50.4 core imports OK`. Pip reported `No broken requirements found.` The final primary run reported **25 passed in 4.25s**. The second environment independently installed the pinned set, passed its dependency check and reported **25 passed in 4.40s** on the final suite.
+The import command printed `3.13.17 3.50.4 core imports OK`. The original offline checkpoint passed 25 tests in both the primary and clean environments. After the authenticated fix, the primary environment reported **27 passed in 4.41s** and `pip check` reported `No broken requirements found.`
 
 ```powershell
 py -3.13 -m venv .runtime\repro-venv
@@ -115,7 +115,18 @@ The original publisher pages or PDFs below were opened during Batch 01. The bund
 
 ## Provider verification
 
-Groq's public directory listed `openai/gpt-oss-120b` and `openai/gpt-oss-20b`. Its documentation described strict JSON schemas on both. Installed SDK imports and the completion method's `response_format` parameter were checked locally. The CLI smoke command encountered missing credentials and returned `degraded-offline` with a cited answer. No authenticated request was executed. Entitlement, live latency and planning quality on the owner's account remain unverified. [Groq model directory](https://console.groq.com/docs/models) · [Groq structured outputs](https://console.groq.com/docs/structured-outputs)
+The owner's first authenticated firewall smoke test reported HTTP 404. In the installed `groq==1.7.0`, the chat resource supplies `/openai/v1/chat/completions`. The SDK appends that path to the configured base path. A new HTTP-transport regression test captured the outgoing POST to `/openai/v1/openai/v1/chat/completions` with the original application constructor. The previous test helper replaced the entire configured client and masked the error.
+
+The client now uses the explicit native origin `https://api.groq.com`. The regression test verifies the complete HTTPS URL, including when the SDK's environment-based endpoint override is set. The first live completion at the corrected endpoint passed schema parsing but failed the planner's objective-ID check. The planner and selector prompts now specify which input keys to copy verbatim. Exact objective coverage and per-objective citation validation remain enforced. A separate mocked case exercises a plan with the correct number of entries and a mismatched ID.
+
+| Final authenticated check | Observed result |
+| --- | --- |
+| Model availability | `GET /openai/v1/models` returned HTTP 200 and listed the effective configured model, `openai/gpt-oss-120b`. |
+| Firewall CLI | The CLI reported `groq`, emitted `provider_plan`, searched the simulated web index and cited `W-FW`. The single eligible passage required one provider call for the turn. |
+| IDS/IPS comparison | Seven objectives completed in one research round with four web-index calls and three document calls. Groq returned HTTP 200 for both strict-schema requests, `Plan` and `Selection`. The graph accepted both and cited `W-IDPS`, `D-PASSIVE`, `D-INLINE`, `D-PILOT` and `D-SMB`. |
+| Limited-budget follow-up | A new session reopened the same SQLite thread. It retained the original question and advanced from two messages to four. The planner returned HTTP 200. Five local tool calls over three rounds covered all three objectives. Each had a single eligible passage, so the responder skipped a second provider call. The answer cited `W-SURI` and `D-SMB`. |
+
+The two-turn run matched each actual HTTP status and schema name to its validated graph event. Both turns finished in `groq` mode with an empty error list. The trace is in the ignored `.runtime/groq-integration.sqlite` database under thread `live-ids-c2a7e8418ff142e583c18f34d0942b5e`. These results verify the tested account, model and questions. Groq-generated searches can vary between runs, and provider availability and rate limits can change. [Groq Python SDK](https://github.com/groq/groq-python) · [Groq structured outputs](https://console.groq.com/docs/structured-outputs)
 
 ## Engineering decisions and limitations
 
@@ -128,13 +139,13 @@ Groq's public directory listed `openai/gpt-oss-120b` and `openai/gpt-oss-20b`. I
 
 ## Repository and handoff
 
-The foundation commit is `2f77ed4`, the four-node implementation and initial tests are `511005e`, and the final verified planning and grounding changes are `48b6ad4`. The documentation checkpoint follows these commits on local `main`. Inspect the final commit and working tree with the following commands.
+The original Batch 01 milestones on local `main` are the foundation (`2f77ed4`), core implementation (`511005e`), planning and grounding refinements (`48b6ad4`) and documentation (`16497dd`). The authenticated provider fix follows that checkpoint.
 
 ```powershell
-git log -4 --oneline
+git log -5 --oneline
 git status --short --branch
 git remote -v
 git check-ignore -v .env .runtime/batch01.sqlite .venv/Scripts/python.exe
 ```
 
-For the next batch, first verify one authenticated Groq request once the owner configures the ignored credential file. The remaining assessment deliverables are the Streamlit interface, final one-to-two-page technical write-up and architecture diagram, recorded multi-turn tool demonstration, and authorized GitHub publication. Cloud deployment, authentication and live web search remain outside Batch 01.
+The remaining assessment deliverables are the Streamlit interface, final one-to-two-page technical write-up and architecture diagram, recorded multi-turn tool demonstration, and authorized GitHub publication. Cloud deployment, application authentication and live web search remain outside Batch 01.

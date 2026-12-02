@@ -49,7 +49,8 @@ Schema = TypeVar("Schema", bound=StrictObject)
 class GroqProvider:
     def __init__(self, key: str, model: str):
         self.model = model
-        self.client = Groq(api_key=key, base_url="https://api.groq.com/openai/v1",
+        # Native SDK resources include /openai/v1. Pin the origin for authenticated calls.
+        self.client = Groq(api_key=key, base_url="https://api.groq.com",
                            timeout=20.0, max_retries=0)
 
     @classmethod
@@ -89,7 +90,9 @@ class GroqProvider:
             raise ProviderIssue("Groq returned malformed structured output.") from None
 
     def plan(self, resolved: str, objectives: list[Objective]) -> list[Call]:
-        plan = self._request(Plan, "Plan one concise English lexical search for every objective. "
+        plan = self._request(Plan, "Return one search per input objective. In each search, copy the "
+                             "input objective's id verbatim into the objective field (for example, O1). "
+                             "Use every id exactly once. Write the query as plain English search terms. "
                              "simulated_web searches a publication catalog. documents ranks detailed local notes.",
                              {"question": resolved, "objectives": objectives})
         expected = {o["id"] for o in objectives}
@@ -104,8 +107,10 @@ class GroqProvider:
         return calls
 
     def select(self, resolved: str, candidates: dict) -> dict[str, str]:
-        result = self._request(Selection, "Choose the most directly supporting passage for each "
-                               "objective. Copy one supplied citation ID for each objective.",
+        result = self._request(Selection, "Return one choice per entry in candidates. Copy the entry's "
+                               "key verbatim into objective (for example, O1). For citation, copy the "
+                               "key of the most directly supporting passage from that entry's passages. "
+                               "Use every objective key exactly once.",
                                {"question": resolved, "candidates": candidates})
         selected = {c.objective: c.citation for c in result.choices}
         if len(selected) != len(result.choices):

@@ -1,4 +1,6 @@
 import json
+from functools import partial
+from unittest.mock import patch
 
 import httpx
 import pytest
@@ -9,17 +11,32 @@ from agent.persistence import open_session
 
 
 def mock_provider(handler):
-    provider = GroqProvider("unused-local-test-token", "test-model")
-    provider.client.close()
-    provider.client = Groq(api_key="unused-local-test-token", max_retries=0,
-                           http_client=httpx.Client(transport=httpx.MockTransport(handler)))
-    return provider
+    # Keep the application constructor and SDK URL resolution in the test path.
+    http = httpx.Client(transport=httpx.MockTransport(handler))
+    with patch("agent.llm.Groq", partial(Groq, http_client=http)):
+        return GroqProvider("unused-local-test-token", "test-model")
 
 
 def completion(content):
     return httpx.Response(200, json={"id": "mock", "created": 1, "model": "test-model",
         "object": "chat.completion", "choices": [{"index": 0, "finish_reason": "stop",
         "message": {"role": "assistant", "content": content}}]})
+
+
+def test_provider_sends_plan_to_official_completion_url(monkeypatch):
+    monkeypatch.setenv("GROQ_BASE_URL", "https://override.invalid")
+    sent = []
+
+    def transport(request):
+        sent.append((request.method, str(request.url)))
+        return completion(json.dumps({"searches": [
+            {"objective": "O1", "tool": "simulated_web", "query": "firewall policy"}]}))
+
+    provider = mock_provider(transport)
+    with provider.client:
+        provider.plan("What is a firewall?", [
+            {"id": "O1", "topic": "firewalls", "facet": "overview", "detail": ""}])
+    assert sent == [("POST", "https://api.groq.com/openai/v1/chat/completions")]
 
 
 def test_missing_credentials_never_requires_network(tmp_path, monkeypatch):
@@ -34,7 +51,8 @@ def test_missing_credentials_never_requires_network(tmp_path, monkeypatch):
 @pytest.mark.parametrize(("failure", "reason"), [
     ("timeout", "timed out"), ("network", "connection failed"),
     (429, "rate limit"), (401, "HTTP 401"), (503, "HTTP 503"),
-    ("invalid", "malformed"), ("incomplete", "omitted"), ("bad_tool", "malformed"),
+    ("invalid", "malformed"), ("incomplete", "omitted"), ("wrong_id", "omitted"),
+    ("bad_tool", "malformed"),
 ])
 def test_sdk_failures_degrade_without_echoing_payload(tmp_path, failure, reason):
     attempts = []
@@ -48,6 +66,8 @@ def test_sdk_failures_degrade_without_echoing_payload(tmp_path, failure, reason)
             return httpx.Response(failure, json={"error": {"message": "private diagnostic"}})
         if failure == "incomplete":
             return completion('{"searches":[]}')
+        if failure == "wrong_id":
+            return completion('{"searches":[{"objective":"firewalls","tool":"simulated_web","query":"firewall"}]}')
         if failure == "bad_tool":
             return completion('{"searches":[{"objective":"O1","tool":"shell","query":"private diagnostic"}]}')
         return completion("private diagnostic")
