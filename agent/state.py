@@ -16,6 +16,7 @@ class Passage(TypedDict):
     locator: str
     topics: list[str]
     facets: list[str]
+    overview_topics: NotRequired[list[str]]
     text: str
     application: NotRequired[str]
     keywords: NotRequired[str]

@@ -30,11 +30,14 @@ def render(state: ResearchState, selection: dict[str, str], catalog: dict[str, P
             paragraphs.append("Recommendations derived from the evidence\n" + "\n".join(advice))
     missing = [label(o) for o in state["objectives"] if o["id"] in state["gaps"]]
     limits = []
-    if missing:
+    if not ids:
+        limits.append("Insufficient evidence to answer this question using the bundled sources.")
+    elif missing:
         limits.append("Insufficient evidence for " + ", ".join(missing) + ".")
     if any(o["facet"] == "budget" for o in state["objectives"]):
         limits.append("The collection supplies no site-specific staffing costs, hardware quotes or savings estimates.")
-    limits.append("Coverage is limited to the bundled source collection.")
+    if ids:
+        limits.append("Coverage is limited to the bundled source collection.")
     paragraphs.append("Uncertainty\n" + " ".join(limits))
     if ids:
         sources = []

@@ -1,7 +1,7 @@
 from langchain_core.messages import AIMessage, HumanMessage
 
 from .llm import GroqProvider, ProviderIssue
-from .planning import first_call, plan_turn, retries, supports, unique_calls
+from .planning import first_call, initial_calls, plan_turn, retries, supports, unique_calls
 from .response import label, render, validate_selection
 from .state import Event, ResearchState
 from .tools import Corpus
@@ -22,7 +22,7 @@ class Nodes:
     def planner(self, state: ResearchState) -> dict:
         resolved, topics, goals = plan_turn(state["question"], state.get("context", ""),
                                            state.get("topics", []))
-        calls = [first_call(o) for o in goals]
+        calls = initial_calls(goals)
         events = [event("planner", "node_started"), event("planner", "objectives",
                   resolved=resolved, objectives=goals)]
         errors = [self.setup_issue] if self.setup_issue else []

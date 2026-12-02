@@ -85,6 +85,7 @@
   },
   {
     "id": "W-SURI",
+    "overview_topics": ["Suricata"],
     "application": "Evaluate Suricata on a small pilot before buying a commercial license. Include sensor hardware and staff time in the comparison.",
     "source_id": "OISF-SURICATA",
     "title": "What is Suricata",

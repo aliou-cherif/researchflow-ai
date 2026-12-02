@@ -1,3 +1,5 @@
+# Resolved on Windows with CPython 3.13.17. Includes pytest and transitive dependencies.
+# ormsgpack 1.12.2 imported successfully under this machine's Windows Application Control policy.
 aiosqlite==0.22.1
 annotated-types==0.8.0
 anyio==4.16.0

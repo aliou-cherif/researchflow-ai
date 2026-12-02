@@ -68,11 +68,13 @@ def test_structured_sdk_routing_and_untrusted_citation_selection(tmp_path, citat
         assert payload["response_format"]["json_schema"]["strict"] is True and "tools" not in payload
         if len(requests) == 1:
             return completion(json.dumps({"searches": [
-                {"objective": "O1", "tool": "simulated_web", "query": "IDS network intrusion detection"}]}))
-        return completion(json.dumps({"choices": [{"objective": "O1", "citation": citation}]}))
+                {"objective": "O1", "tool": "simulated_web", "query": "IDS network intrusion detection"},
+                {"objective": "O2", "tool": "documents", "query": "IDS passive advantages"}]}))
+        return completion(json.dumps({"choices": [
+            {"objective": "O1", "citation": citation}, {"objective": "O2", "citation": "D-PASSIVE"}]}))
     provider = mock_provider(transport)
     with provider.client, open_session(tmp_path / "select.db", provider=provider) as session:
-        state = session.ask("Define IDS", "smoke")
+        state = session.ask("Define IDS and explain its advantages", "smoke")
     assert state["attempted"][0]["query"] == "IDS network intrusion detection"
     assert len(requests) == 2
     assert state["mode"] == ("groq" if citation == "W-IDPS" else "degraded-offline")
