@@ -47,7 +47,7 @@ def finish(paragraphs, state, ids, catalog):
         limits.append("Insufficient evidence to answer this question using the bundled sources.")
     elif missing:
         limits.append("Insufficient evidence to fully address the following objectives.\n" +
-                      "\n".join("- " + item for item in missing))
+                      "\n".join("- " + item + "." for item in missing))
     if any(o["facet"] == "budget" for o in state["objectives"]) or "budget" in state["question"].lower():
         limits.append("The collection supplies no site-specific staffing costs, hardware quotes or savings estimates.")
     if ids:
@@ -57,7 +57,7 @@ def finish(paragraphs, state, ids, catalog):
                        "tool_limit": "The tool-call limit was reached.",
                        "provider_limit": "The evidence assessment budget was reached."}[state["reason"]])
     limits.extend(state.get("budget_notes", []))
-    paragraphs.append("Uncertainty\n" + " ".join(limits))
+    paragraphs.append("Uncertainty\n" + "\n".join(limits))
     if ids:
         sources = []
         for i in ids:

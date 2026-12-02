@@ -34,7 +34,7 @@ Look for a document search for `IDS advantages` in the second research round of 
 & $py app.py --thread limit --trace "Recommend a zero trust deployment"
 ```
 
-## Optional Groq planning
+## Optional Groq planning and synthesis
 
 Offline is the default. To enable Groq, create the local file if needed and verify the ignore rule.
 
@@ -49,29 +49,29 @@ Enter the credential privately in the local `.env` file. The model defaults to `
 & $py app.py --mode groq --thread live-check --trace "What is a firewall?"
 ```
 
-A successful one-call smoke test shows `Mode: groq` and a `provider_plan` event containing the model name. `degraded-offline` means a local fallback handled a configuration, provider or validation failure. The CLI also prints the reason. A successful CLI exit in degraded mode only verifies fallback.
+A supported live answer shows `Mode: groq`, a `provider_plan` event, accepted evidence assessment and `provider_synthesis`. An unsupported question can finish in `groq-planned` mode with an evidence gap. In `degraded-offline` mode the CLI prints the validation or provider failure that led to the deterministic answer.
 
-The provider receives the resolved public research question and its objectives. An optional second request ranks already eligible passages when an objective has several candidates. The application validates every tool name, objective assignment and citation choice. It renders facts, advice and links from the bundled catalog. SDK requests have a 20-second timeout and no automatic retries.
+Groq interprets the question and up to four recent user/assistant messages, proposes research objectives and searches, assesses retrieved excerpts, and writes cited findings and recommendations. The application assigns objective IDs and checks both evidence and synthesis. Each SDK request has a 30-second timeout with automatic retries disabled. The maximum per turn is eight objectives, twelve local tool calls, three research rounds and five provider calls.
 
 ## Workflow and state
 
 | Node | Decision and output |
 | --- | --- |
-| Planner | Resolves English follow-ups against the thread's recent question and subjects. Splits compound requests into subject and aspect objectives. In offline mode it combines first-round queries by tool. Groq can choose the initial queries and tools within the same validated objectives. |
+| Planner | Groq resolves references, distinguishes follow-ups from new topics, identifies constraints and proposes natural-language objectives and tool queries. The offline planner uses subject aliases, corpus terms and requested aspects. |
 | Researcher | Dispatches functions by name. The simulated web index weights publication keywords, titles and summaries. Document retrieval uses BM25 over attributed passages and their curated subject and aspect terms. Each returns up to three hits with scores. |
-| Evaluator | Checks each objective against retrieved catalog entries. A missing objective can trigger an alternate tool or a narrower query. It stops when coverage is sufficient, all candidate searches have been tried or three research rounds have executed. |
-| Responder | Selects an eligible passage per covered objective. It emits catalog-backed inline citations, separates application recommendations from factual summaries and names remaining evidence gaps. |
+| Evaluator | Filters candidates by provenance, scope and lexical relevance. In live mode Groq judges whether candidate excerpts fully, partly or insufficiently support each objective. Uncovered objectives can trigger alternate queries or tools within the turn budget. |
+| Responder | Groq writes statements from approved excerpts. The application validates their citations, renders publisher metadata and identifies gaps. Offline processing and failed synthesis use the deterministic grounded renderer. |
 
 SQLite persists the graph after each step. The default database is `.runtime/research.sqlite`. Pass `--db PATH` to choose another file. The same database and thread ID resume the conversation. Only completed turns append user and assistant messages. At the next turn the planner resets searches, evidence, decisions, errors and events. Earlier checkpoint snapshots retain the associated passages, queries, scores and URLs. A small adjacent SQLite lock database serializes whole turns across local processes and prevents conflicting updates. A competing invocation may report a busy database and can be retried. [LangGraph persistence](https://docs.langchain.com/oss/python/langgraph/persistence)
 
 ## Sources and limits
 
-The corpus contains six simulated web records and five passages from three local notes. Seven underlying publications or documentation resources cover IDS/IPS, firewalls, network security, zero trust, incident response, small-business cybersecurity and AI risk management. Each catalog entry has a stable evidence ID, source ID, publisher, original URL and location. Multiple citations can identify different passages from one publication. [Source verification and checkpoint](docs/batch-01.md)
+The corpus contains eight simulated web records and 21 passages across eight local notes. It covers IDS/IPS, firewalls, DNS, zero trust, incident response, small-business cybersecurity, AI systems and AI risk management. Each entry has a stable evidence ID, source ID, publisher, original URL and location. Multiple citations can refer to different passages of one publication. [Source verification and live examples](docs/batch-01.5.md)
 
-The retrievers search only bundled data. Rule-based planning recognizes a limited vocabulary and common follow-up forms. Lexical overlap and manually reviewed topic tags cannot establish semantic entailment for arbitrary questions. Passage selection and application-authored recommendations constrain what the assistant can say. The collection lacks current product pricing, site measurements and broad general knowledge.
+The retrievers search bundled data. Offline planning recognizes a limited vocabulary and common follow-up forms. Live claims undergo citation, scope and grounding checks. Related words or a valid citation can still accompany an incorrect inference. The collection lacks current product prices, site measurements and broad general knowledge.
 
 Use public research questions. SQLite stores conversation text and evidence locally in plaintext. Groq mode sends public query context to Groq. LangSmith tracing is disabled during each turn. The virtual environments, secret configuration and runtime databases are excluded from Git.
 
 ## Project layout
 
-`app.py` is the CLI. `agent/` contains the graph, planning, tools, provider and persistence. `data/` holds the curated records. `tests/` covers real retrieval, routing, state, citations and provider behavior. The Batch 01 checkpoint includes the full file inventory and verification results. [Checkpoint report](docs/batch-01.md)
+`app.py` is the CLI. `agent/` contains the graph, planning, tools, provider and persistence. `data/` holds the curated records. `tests/` covers real retrieval, routing, state, citations and provider behavior. For an interface, use `session.ask(question, thread_id)` to execute a turn and `session.snapshot(thread_id)` to restore the latest state and message history. [Batch 01 foundation](docs/batch-01.md) · [Batch 01.5 integration contract](docs/batch-01.5.md)
