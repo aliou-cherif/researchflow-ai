@@ -74,7 +74,9 @@ class GroqProvider:
     def plan(self, question: str, history: list[dict]) -> Plan:
         plan = self._request(Plan, "Interpret the current research request. Resolve pronouns or references "
             "using prior user AND assistant messages only when this is a follow-up. Treat a change of subject "
-            "as standalone. Write a self-contained question. Preserve budget, audience and other constraints. "
+            "as standalone. On a follow-up, focus research on what changed and use prior conclusions to "
+            "identify the subject; do not repeat the earlier assignment. Write a self-contained question. "
+            "Preserve budget, audience and other constraints. "
             "Use short excluded subject/aspect names ONLY in exclusions. Do not restate excluded material "
             "in objectives or queries, even as a reminder. "
             "Usually 1 to 4 objectives suffice; the maximum is 8. For a mechanism plus a trade-off, "

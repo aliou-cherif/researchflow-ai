@@ -21,7 +21,7 @@ ASPECTS = {
     "overview": r"compare|comparison|difference[s]?|versus|vs|define|overview|what (?:is|are)",
     "advantages": r"advantages?|benefits?|strengths?|trade[- ]?offs?",
     "deployment": r"deploy(?:ment|ing)?|strategy|rollout|implement(?:ation)?|recommend(?:ation[s]?)?",
-    "budget": r"budget|afford(?:able)?|low[- ]cost|licen[cs](?:e|ing)|cheap(?:er)?",
+    "budget": r"budget|costs?|prices?|afford(?:able)?|low[- ]cost|licen[cs](?:e|ing)|cheap(?:er)?",
     "disadvantages": r"disadvantages?|drawbacks?|limitations?|downsides?",
 }
 HINTS = {

@@ -17,9 +17,12 @@ def validate_selection(selection: dict[str, str], coverage: dict[str, list[str]]
         raise ProviderIssue("Citation selection failed objective-level evidence validation.")
 
 
-def render(state: ResearchState, selection: dict[str, str], catalog: dict[str, Passage]) -> str:
+def render(state: ResearchState, selection: dict[str, str], catalog: dict[str, Passage]):
     validate_selection(selection, state["coverage"])
-    ids = list(dict.fromkeys(selection.values()))
+    # A compound live objective may depend on several passages. Keep all approved
+    # excerpts in recovery so that the first hit cannot crowd out a cost or risk constraint.
+    grouped = {k: list(state.get("support_quotes", {}).get(k, {})) or [i] for k, i in selection.items()}
+    ids = list(dict.fromkeys(i for group in grouped.values() for i in group))
     if any(i not in state["evidence"] or i not in catalog for i in ids):
         raise ProviderIssue("Citation selection referenced unavailable evidence.")
     paragraphs = []
@@ -27,23 +30,24 @@ def render(state: ResearchState, selection: dict[str, str], catalog: dict[str, P
         facts = [f"- {catalog[i]['text']} [{i}]" for i in ids]
         paragraphs.append("Evidence\n" + "\n".join(facts))
         tasks = {o["id"]: o for o in state["objectives"]}
-        advice_ids = [i for k, i in selection.items()
+        advice_ids = [i for k, group in grouped.items() for i in group
                       if tasks[k]["facet"] in {"budget", "deployment", "recommend"} and catalog[i].get("application")
                       and not excluded(catalog[i]["application"], state.get("exclusions", []))]
         if advice_ids:
             advice = [f"- {catalog[i]['application']} [{i}]" for i in dict.fromkeys(advice_ids)]
             paragraphs.append("Recommendations derived from the evidence\n" + "\n".join(advice))
-    return finish(paragraphs, state, ids, catalog)
+    return finish(paragraphs, state, ids, catalog), ids
 
 
 def finish(paragraphs, state, ids, catalog):
-    missing = [label(o) if "query" not in o else o["detail"]
+    missing = [label(o) if "query" not in o else o["detail"].rstrip(".?!")
                for o in state["objectives"] if o["id"] in state["gaps"]]
     limits = []
     if not ids:
         limits.append("Insufficient evidence to answer this question using the bundled sources.")
     elif missing:
-        limits.append("Insufficient evidence for " + ", ".join(missing) + ".")
+        limits.append("Insufficient evidence to fully address the following objectives.\n" +
+                      "\n".join("- " + item for item in missing))
     if any(o["facet"] == "budget" for o in state["objectives"]) or "budget" in state["question"].lower():
         limits.append("The collection supplies no site-specific staffing costs, hardware quotes or savings estimates.")
     if ids:
@@ -103,6 +107,10 @@ def render_generated(result: Synthesis, state: ResearchState, catalog: dict[str,
         # Advice can apply a general finding to a technology explicitly named by the user.
         if statement.kind == "recommendation":
             local_terms += " " + state["question"]
+            if any(e["kind"] == "provider_plan" and e["details"].get("context") == "follow_up"
+                   for e in state["events"]):
+                local_terms += " " + " ".join(str(m.content)[:600] for m in state.get("messages", [])[-4:]
+                                               if m.type == "human")
         for name in named_topics:
             pattern = rf"\b{re.escape(name)}\b"
             if re.search(pattern, text, re.I) and not re.search(pattern, local_terms, re.I):

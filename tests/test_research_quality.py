@@ -7,6 +7,7 @@ from agent.contracts import MAX_HISTORY_CHARS, MAX_HISTORY_MESSAGES, MAX_PASSAGE
 from agent.evaluation import assessment_packet, candidates
 from agent.nodes import history_for_plan
 from agent.persistence import open_session
+from agent.response import render
 from agent.tools import Corpus
 from langchain_core.messages import AIMessage, HumanMessage
 from test_provider import completion, mock_provider, plan
@@ -160,3 +161,16 @@ def test_evidence_packet_is_bounded_even_with_the_entire_corpus_retrieved():
     assert all(0 < len(ids) <= 5 for ids in eligible.values())
     assert all(len(text) <= 480 for text in packet["passages"].values())
     assert all(text in corpus.catalog[pid]["text"] for pid, text in packet["passages"].items())
+
+
+def test_recovery_preserves_complementary_budget_evidence():
+    corpus = Corpus()
+    ids = ["D-PILOT", "D-SMB", "W-SURI"]
+    state = {"objectives": [{"id": "O1", "topic": "IDS", "facet": "recommend",
+                             "detail": "Adapt the deployment for a limited budget"}],
+             "question": "What if the company has a limited budget?", "gaps": [], "exclusions": [],
+             "coverage": {"O1": ids}, "support_quotes": {"O1": {i: corpus.catalog[i]["text"] for i in ids}},
+             "evidence": {i: corpus.catalog[i] for i in ids}}
+    answer, cited = render(state, {"O1": "D-PILOT"}, corpus.catalog)
+    assert cited == ids and all(f"[{i}]" in answer for i in ids)
+    assert "staff time" in answer and "site-specific" in answer

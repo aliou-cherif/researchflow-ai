@@ -198,7 +198,7 @@ class Nodes:
         elif mode == "groq":
             mode = "groq-planned"
         if generation != "groq":
-            answer = render(state, choices, self.corpus.catalog)
+            answer, ids = render(state, choices, self.corpus.catalog)
         events.append(event("responder", "completed", citations=ids, mode=mode, generation=generation))
         return dict(answer=answer, context=state["resolved"], topics=state["turn_topics"],
                     messages=[HumanMessage(content=state["question"]), AIMessage(content=answer)],
