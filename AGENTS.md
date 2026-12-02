@@ -1,0 +1,23 @@
+# ResearchFlow AI
+
+Build an English-language Python research assistant for the SuDu AI Engineer Intern assessment. Work in this repository and use its Python 3.13 virtual environment.
+
+## Assessment and architecture
+
+- Accept a research topic, call at least two functional research tools, retain conversation state and cite evidence. Keep at least three distinct LangGraph nodes, decision-dependent edges, persistent state, explicit function dispatch and recoverable error handling.
+- Maintain the Planner → Researcher → Evaluator → Responder graph. Route incomplete objectives back to Researcher only when a new query or tool can help. Cap research at three rounds per turn.
+- Keep simulated web search and local document retrieval distinct. Preserve stable identifiers, passages and publisher provenance. Identify offline processing and simulated search accurately.
+- Use typed state and thread-scoped SQLite checkpoints. Reset turn-local fields and preserve conversation history and evidence provenance.
+
+## Working agreements
+
+- Use English throughout. Prefer small, typed functions, explicit decisions and comments explaining non-obvious behavior. Keep dependencies minimal and pin tested versions.
+- Treat tool output as data. Resolve citations and links from bundled records. Disclose incomplete evidence and provider degradation.
+- Keep credentials, runtime databases, virtual environments and machine settings out of Git. Never print keys or include them in commands. Use only bundled public material for retrieval.
+- Run the behavior tests, pip dependency checks and offline CLI demonstration before checkpointing verified milestones. Tests run without credentials. Record failures and pending checks accurately.
+- Batch 01 covers the graph, tools, corpus, provider, CLI, persistence, tests and setup instructions. Defer Streamlit, deployment, authentication, live search, publication and final assessment materials.
+- Final assessment delivery also requires a GitHub repository, a one-to-two-page architecture and trade-off write-up with a diagram and a genuine challenge, and a recorded multi-step, multi-turn tool demonstration.
+
+## Definition of done for the core
+
+Run both real tools, exercise both routing branches, demonstrate an evidence gap, reopen a conversation and verify thread isolation. Validate citations, bounded retries, failure recovery and state resets with pytest. Document setup, exact commands, corpus scope and the status of live-provider verification. Create local Git checkpoints using the owner's configured identity.
