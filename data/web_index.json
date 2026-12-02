@@ -1,0 +1,106 @@
+[
+  {
+    "id": "W-IDPS",
+    "source_id": "NIST-800-94",
+    "title": "Guide to Intrusion Detection and Prevention Systems (IDPS)",
+    "publisher": "NIST",
+    "url": "https://csrc.nist.gov/pubs/sp/800/94/final",
+    "locator": "2007 edition, overview and sections 2.1-2.2",
+    "text": "An IDS monitors activity for signs of an incident and alerts operators. An IPS adds the ability to intervene when it detects suspicious activity.",
+    "topics": [
+      "IDS",
+      "IPS"
+    ],
+    "facets": [
+      "overview"
+    ],
+    "keywords": "compare difference intrusion detection prevention monitoring"
+  },
+  {
+    "id": "W-FW",
+    "source_id": "NIST-800-41R1",
+    "title": "Guidelines on Firewalls and Firewall Policy",
+    "publisher": "NIST",
+    "url": "https://csrc.nist.gov/pubs/sp/800/41/r1/final",
+    "locator": "2009 edition, abstract",
+    "text": "A firewall applies policy to traffic moving between hosts or networks with different security requirements. Its rules determine which traffic can cross that boundary.",
+    "topics": [
+      "firewalls",
+      "network security"
+    ],
+    "facets": [
+      "overview"
+    ],
+    "keywords": "firewall network security filtering policy boundaries"
+  },
+  {
+    "id": "W-ZT",
+    "source_id": "NIST-800-207",
+    "title": "Zero Trust Architecture",
+    "publisher": "NIST",
+    "url": "https://www.nist.gov/publications/zero-trust-architecture",
+    "locator": "2020 edition, abstract",
+    "text": "Zero trust protects individual resources. A device's location on the internal network is insufficient grounds for granting access.",
+    "topics": [
+      "zero trust",
+      "network security"
+    ],
+    "facets": [
+      "overview"
+    ],
+    "keywords": "identity zero trust access resource perimeter"
+  },
+  {
+    "id": "W-IR",
+    "source_id": "NIST-800-61R3",
+    "title": "Incident Response Recommendations and Considerations for Cybersecurity Risk Management",
+    "publisher": "NIST",
+    "url": "https://csrc.nist.gov/pubs/sp/800/61/r3/final",
+    "locator": "2025 edition, abstract",
+    "text": "Integrating incident response into risk management helps organizations prepare for incidents and improve detection, response and recovery.",
+    "topics": [
+      "incident response"
+    ],
+    "facets": [
+      "overview",
+      "advantages"
+    ],
+    "keywords": "incident handling response recovery preparedness"
+  },
+  {
+    "id": "W-AI",
+    "source_id": "NIST-AIRMF1",
+    "title": "AI Risk Management Framework 1.0",
+    "publisher": "NIST",
+    "url": "https://airc.nist.gov/airmf-resources/airmf/5-sec-core/",
+    "locator": "Section 5, Core",
+    "text": "The AI RMF organizes work into Govern, Map, Measure and Manage. Governance informs the other three functions throughout the life of an AI system.",
+    "topics": [
+      "AI risk management"
+    ],
+    "facets": [
+      "overview"
+    ],
+    "keywords": "artificial intelligence AI risk governance RMF"
+  },
+  {
+    "id": "W-SURI",
+    "application": "Evaluate Suricata on a small pilot before buying a commercial license. Include sensor hardware and staff time in the comparison.",
+    "source_id": "OISF-SURICATA",
+    "title": "What is Suricata",
+    "publisher": "Open Information Security Foundation",
+    "url": "https://docs.suricata.io/en/latest/what-is-suricata.html",
+    "locator": "Project overview and license, sections 1 and 1.1.1",
+    "text": "Suricata is open-source software that supports both network intrusion detection and inline prevention. Its GPL license permits commercial use.",
+    "topics": [
+      "Suricata",
+      "IDS",
+      "IPS"
+    ],
+    "facets": [
+      "budget",
+      "overview"
+    ],
+    "keywords": "open source budget licensing engine IDS IPS"
+  }
+]

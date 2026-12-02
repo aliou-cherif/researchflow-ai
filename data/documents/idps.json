@@ -1,0 +1,45 @@
+{
+  "source_id": "NIST-800-94",
+  "title": "Guide to Intrusion Detection and Prevention Systems (IDPS)",
+  "publisher": "NIST",
+  "url": "https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-94.pdf",
+  "passages": [
+    {
+      "id": "D-PASSIVE",
+      "locator": "Sections 4.2.2 and 4.3.4, network sensors",
+      "text": "A passive IDS inspects a copy of network traffic. It gives operators visibility at a network boundary while keeping the sensor outside the forwarding path.",
+      "topics": [
+        "IDS"
+      ],
+      "facets": [
+        "advantages",
+        "overview"
+      ]
+    },
+    {
+      "id": "D-INLINE",
+      "locator": "Sections 4.2.2 and 4.3.4, network sensors",
+      "text": "An inline IPS can drop suspect traffic before it reaches a protected host. A mistaken blocking decision can interrupt legitimate traffic.",
+      "topics": [
+        "IPS"
+      ],
+      "facets": [
+        "advantages",
+        "overview"
+      ]
+    },
+    {
+      "id": "D-PILOT",
+      "locator": "Sections 4.3.4 and 4.4.1, prevention and implementation",
+      "text": "Monitoring would-be prevention actions allows operators to tune rules before enabling blocking. Sensor placement and planned testing affect the deployment.",
+      "topics": [
+        "IDS",
+        "IPS"
+      ],
+      "facets": [
+        "deployment"
+      ],
+      "application": "Pilot monitoring at a critical network boundary. Review alerts with the team, then enable inline blocking for tested rules where an interruption is acceptable."
+    }
+  ]
+}

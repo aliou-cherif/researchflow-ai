@@ -1,0 +1,22 @@
+{
+  "source_id": "NIST-AIRMF1",
+  "title": "AI Risk Management Framework 1.0",
+  "publisher": "NIST",
+  "url": "https://airc.nist.gov/airmf-resources/airmf/5-sec-core/",
+  "passages": [
+    {
+      "id": "D-AI",
+      "locator": "Section 5, Core, lifecycle and resourcing",
+      "text": "Teams can adapt the AI RMF functions to their resources. The framework describes ongoing, multidisciplinary work and allows teams to revisit earlier decisions.",
+      "topics": [
+        "AI risk management"
+      ],
+      "facets": [
+        "deployment",
+        "budget",
+        "advantages"
+      ],
+      "application": "Assign governance responsibilities and revisit risk measurements as the AI system or its use changes."
+    }
+  ]
+}

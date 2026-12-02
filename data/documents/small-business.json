@@ -1,0 +1,22 @@
+{
+  "source_id": "NIST-SP1300",
+  "title": "NIST Cybersecurity Framework 2.0: Small Business Quick-Start Guide",
+  "publisher": "NIST",
+  "url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.1300.pdf",
+  "passages": [
+    {
+      "id": "D-SMB",
+      "locator": "Govern and Identify, PDF pages 3-4",
+      "text": "NIST asks small businesses to identify assets they depend on, document risks and assess whether staff or an external partner can manage the work.",
+      "topics": [
+        "small business"
+      ],
+      "facets": [
+        "budget",
+        "deployment",
+        "overview"
+      ],
+      "application": "Direct the first monitoring effort toward a business-critical asset and assign someone time to review alerts before expanding coverage."
+    }
+  ]
+}
