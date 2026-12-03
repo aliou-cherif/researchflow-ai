@@ -24,11 +24,15 @@ From the repository root, run the following command and open the local address p
 .\.venv\Scripts\python.exe -m streamlit run streamlit_app.py
 ```
 
-The default address is `http://127.0.0.1:8501`. Select an example or type a question. Try comparing IDS and IPS, then ask “What if the company has a limited budget?” Open **Cited passages** for the publisher, location, passage text and original link. **Research activity** shows recorded queries, results, coverage gaps, routing and provider calls. The sidebar selects the mode for the next submission. Each completed answer with available metadata shows its actual mode.
+The default address is `http://127.0.0.1:8501`. Select a suggested question or type your own. For a multi-step example, ask “Compare IDS and IPS, explain their advantages, and recommend a deployment strategy for a small enterprise.” Then ask “What if the company has a limited budget?”
 
-Bookmark the address including `?thread=...`, or copy the current conversation ID and use **Resume a conversation**. Restart the app with the same database to restore the messages. **New conversation** creates a separate thread. The CLI and workspace share `.runtime/research.sqlite` by default. Detailed source cards and activity belong to the latest completed pair. Earlier messages retain their saved answer text and bibliography.
+Open an inline citation to visit the original publication, or expand **Cited passages** to read the attributed text and section. **Research activity** lists each recorded node visit in execution order. Expand a Researcher or Evaluator visit to inspect the search or decision for that round. The sidebar selects the mode for the next submission. The latest answer shows its actual mode.
 
-Groq mode sends the question, bounded history and selected evidence to the provider. Its configuration indicator reports local credential presence. Use public questions and keep the local database private. Offline mode uses the bundled corpus. The server binds to loopback and Streamlit usage telemetry is disabled. [Batch 02 verification and remaining checks](docs/batch-02.md)
+**New research** starts a separate thread. The first question supplies its initial title. Use **Conversation details → Save title** to rename it. **Recent research** switches between saved threads without executing research. A bookmarked `?thread=...` address continues to work after renaming or restarting the app. For an older thread outside the recent list, enter its ID in **Conversation details → Resume**. The CLI and workspace share `.runtime/research.sqlite` by default.
+
+The preceding exchange stays visible above a follow-up. Earlier exchanges retain their original text and bibliography in the archive. Detailed source cards and recorded activity belong to the latest matching completed turn.
+
+Groq mode sends the question, bounded history and selected evidence to the provider. Its configuration indicator reports local credential presence. Use public questions and keep the local database private. Offline mode uses the bundled corpus. The server binds to loopback and Streamlit usage telemetry is disabled. [Batch 02.5 application verification](docs/batch-02.5.md)
 
 ## Run the offline demonstration
 

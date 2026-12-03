@@ -19,6 +19,7 @@ Build an English-language Python research assistant for the SuDu AI Engineer Int
 - Run the behavior tests, pip dependency checks and offline CLI demonstration before checkpointing verified milestones. Tests run without credentials. Record failures and pending checks accurately.
 - Keep `app.py` as the CLI and `streamlit_app.py` as the local workspace. Use `Session.ask` for deliberate submissions and `Session.snapshot` for restoration. Attach detailed activity and source cards only to the matching latest completed turn. Resolve active source links through the bundled catalog.
 - Exercise the frontend with Streamlit AppTest and temporary SQLite databases. Keep authenticated checks separate from pytest. Record which views were inspected in a browser. Keep local screenshots under `.runtime/`.
+- Keep conversation names separate from graph messages. Preserve manual titles and bookmarked thread IDs. Discover recent conversations using checkpoint keys and decode saved messages with `Session.snapshot`. Derive activity timelines from recorded node starts in execution order, including repeated visits.
 - Final assessment delivery also requires a GitHub repository, a one-to-two-page architecture and trade-off write-up with a diagram and a genuine challenge, and a recorded multi-step, multi-turn tool demonstration.
 
 ## Definition of done for the core
