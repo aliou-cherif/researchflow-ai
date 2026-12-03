@@ -1,95 +1,123 @@
 # ResearchFlow AI
 
-ResearchFlow is a Python research assistant for the SuDu AI Engineer Intern assessment. Its Streamlit workspace and CLI use the same four-node LangGraph workflow to search public technical sources, check coverage and return cited answers. Offline mode is deterministic and needs no account.
+ResearchFlow AI helps a reviewer answer a technical question and inspect the evidence behind the answer. Ask a question in the Streamlit workspace, open a cited passage, and follow up in the same conversation. The workspace and CLI run the same four-node LangGraph agent. This project was built for the SuDu AI Engineer Intern assessment.
 
-## Set up on Windows
+![Empty research workspace with suggested topics, a question composer and an Offline or Groq mode selector](docs/assets/workspace.png)
 
-From the repository root, use PowerShell and Python 3.13. The tested interpreter is CPython 3.13.17. The lock file includes the runtime, test runner and their dependencies.
+## Run it locally
+
+**Offline mode is the default.** It runs both retrieval tools as needed and requires no API key, account or paid subscription. From the repository root, create a Python 3.13 virtual environment and install the pinned dependencies.
+
+**Windows PowerShell**
 
 ```powershell
 py -3.13 -m venv .venv
-$py = '.\.venv\Scripts\python.exe'
-& $py -m pip install -r requirements.txt
-& $py -m pip check
-& $py -m pytest -q
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\launch.bat
 ```
 
-Using the interpreter directly works without activating the environment. For an existing checkout with a configured environment, begin with the `$py` assignment.
+After setup, double-click **launch.bat** from Explorer. Keep its console open. The launcher opens the browser once the server is listening and prints the same address in the console. If the default port is busy, Streamlit searches for an available port. To stop, press **Ctrl+C** in the console and answer **Y** if Windows asks to terminate the batch job. Saved conversations persist.
 
-## Open the research workspace
-
-From the repository root, run the following command and open the local address printed in the terminal.
+For a conventional Windows launch, run the following command and open the local URL printed by Streamlit.
 
 ```powershell
 .\.venv\Scripts\python.exe -m streamlit run streamlit_app.py
 ```
 
-The default address is `http://127.0.0.1:8501`. Select a suggested question or type your own. For a multi-step example, ask “Compare IDS and IPS, explain their advantages, and recommend a deployment strategy for a small enterprise.” Then ask “What if the company has a limited budget?”
+**macOS or Linux**
 
-Open an inline citation to visit the original publication, or expand **Cited passages** to read the attributed text and section. **Research activity** lists each recorded node visit in execution order. Expand a Researcher or Evaluator visit to inspect the search or decision for that round. The sidebar selects the mode for the next submission. The latest answer shows its actual mode.
-
-**New research** starts a separate thread. The first question supplies its initial title. Use **Conversation details → Save title** to rename it. **Recent research** switches between saved threads without executing research. A bookmarked `?thread=...` address continues to work after renaming or restarting the app. For an older thread outside the recent list, enter its ID in **Conversation details → Resume**. The CLI and workspace share `.runtime/research.sqlite` by default.
-
-The preceding exchange stays visible above a follow-up. Earlier exchanges retain their original text and bibliography in the archive. Detailed source cards and recorded activity belong to the latest matching completed turn.
-
-Groq mode sends the question, bounded history and selected evidence to the provider. Its configuration indicator reports local credential presence. Use public questions and keep the local database private. Offline mode uses the bundled corpus. The server binds to loopback and Streamlit usage telemetry is disabled. [Batch 02.5 application verification](docs/batch-02.5.md)
-
-## Run the offline demonstration
-
-The following commands start three separate processes. The first two use one thread and database. A fresh thread ID makes the demonstration repeatable without deleting previous conversations.
-
-```powershell
-$py = '.\.venv\Scripts\python.exe'
-$thread = [guid]::NewGuid().ToString()
-& $py app.py --thread $thread --trace "Compare IDS and IPS, explain their advantages, and recommend a deployment strategy for a small enterprise."
-& $py app.py --thread $thread --trace "What if the company has a limited budget?"
-& $py app.py --thread astronomy --trace "What is the orbital period of Kepler-452b?"
+```sh
+python3.13 -m venv .venv
+./.venv/bin/python -m pip install -r requirements.txt
+./.venv/bin/python -m streamlit run streamlit_app.py
 ```
 
-Look for a document search for `IDS advantages` in the second research round of the first answer. The follow-up restores four total messages, retrieves the Suricata and small-business sources and describes budget trade-offs. The astronomy example attempts both tools, finds no evidence and returns no citations. The trace contains the executed queries, counts, identifiers, routing decisions and recoverable errors. To exercise the three-round cap, run the following question.
+Open the local URL printed in the terminal. The dependency set and launcher were verified on Windows with CPython 3.13.17. The macOS and Linux instructions have not been exercised on those systems.
 
-```powershell
-& $py app.py --thread limit --trace "Recommend a zero trust deployment"
-```
+## Try a research conversation
 
-## Optional Groq planning and synthesis
+1. Ask **“Compare IDS and IPS, explain their advantages, and recommend a deployment strategy for a small enterprise.”** Expand **Research activity** to see which objectives triggered a second search.
+2. Ask **“What if the company has a limited budget?”** The answer uses the prior question as context. Expand **Cited passages** for the attributed evidence, publication and source location.
+3. Start **New research** to try **“How does DNS caching work?”** or **“What is the orbital period of Kepler-452b?”** The latter illustrates how the agent reports a gap when both tools exhaust the available material.
 
-Offline is the default. To enable Groq, create the local file if needed and verify the ignore rule.
+**Recent research** reopens a saved thread. You can rename it in **Conversation details**, bookmark its `?thread=...` address or resume it by ID after restarting. Opening a thread reads its checkpoint without submitting a new question. Previous turns keep their text and citations. The detailed source cards and activity belong to the latest completed answer.
+
+<details>
+<summary>View the follow-up, research activity and cited passages</summary>
+
+**Follow-up in the original conversation**
+
+![Budget follow-up with cited findings about Suricata and NIST guidance, recommendations and cost uncertainties](docs/assets/follow-up.png)
+
+**Conditional research in a completed turn**
+
+![An expanded second-round document search with its query, returned passage IDs and the preceding retry decision](docs/assets/research-activity.png)
+
+**Cited passages on a narrow screen**
+
+<img src="docs/assets/cited-passages.png" width="320" alt="A narrow-screen view of Suricata and NIST summaries, the D-SMB passage identifier and both publication links">
+
+</details>
+
+## How the agent reaches an answer
+
+| LangGraph node | Observable behavior |
+| --- | --- |
+| Planner | Resolves the question against recent conversation history, identifies constraints, and chooses objectives, queries and tools. Groq uses a validated structured plan. Offline mode uses deterministic rules. |
+| Researcher | Dispatches **Simulated Web Search**, which ranks records in a bundled index by keywords, title and summary, or **Document Retrieval**, which uses BM25 to rank passages from local notes. Each search returns up to three hits. Successful results survive a failure in the other tool. |
+| Evaluator | Checks the provenance, relevance and coverage of the retrieved passages. With an uncovered objective and a distinct search available, it routes back to Researcher. Sufficient coverage, exhausted searches or a budget limit lead to Responder. |
+| Responder | Produces cited findings, distinguishes recommendations from publisher guidance, and reports evidence gaps. Groq synthesis uses approved evidence IDs and excerpts. The application validates citations and resolves publication details and links from its own catalog. |
+
+Each turn allows up to **three research rounds**, eight objectives, twelve tool calls and five provider calls. SQLite checkpoints retain conversation state by thread. The workspace and CLI share `.runtime/research.sqlite` by default. A turn lock protects concurrent writes. If the database is busy, retry after the other turn finishes. [Graph implementation](agent/graph.py) · [Execution limits](agent/contracts.py)
+
+### Optional Groq mode
+
+To use model-assisted planning, assessment and synthesis, create `.env` from the template **only if you have no local file**. PowerShell can create it safely.
 
 ```powershell
 if (-not (Test-Path -LiteralPath .env)) { Copy-Item -LiteralPath .env.example -Destination .env }
 git check-ignore -v .env
 ```
 
-Enter the credential privately in the local `.env` file. The model defaults to `openai/gpt-oss-120b`. Set `GROQ_MODEL=openai/gpt-oss-20b` to select the smaller model. Environment variables take precedence. Groq lists both models and documents strict JSON-schema support for them. [Model directory](https://console.groq.com/docs/models) · [Structured outputs](https://console.groq.com/docs/structured-outputs)
+On macOS or Linux, use `test -f .env || cp .env.example .env`. Set `GROQ_API_KEY` privately in that file. `GROQ_MODEL` defaults to `openai/gpt-oss-120b`. Select **Groq** in the sidebar for the next question, or pass `--mode groq` to the CLI. The label on the answer reports what actually happened.
+
+| Mode in the trace | Answer produced |
+| --- | --- |
+| `offline` | Deterministic local answer or evidence gap. |
+| `groq` | Accepted Groq synthesis from retrieved evidence. |
+| `groq-planned` | Groq planned the research. The local responder reported an evidence gap. |
+| `degraded-offline` | The agent finished locally after a credential, provider or validation failure. The activity view identifies the recovery. |
+
+Groq mode sends the question, bounded context (up to four recent messages, 600 characters each) and selected public evidence to the configured provider. Use public questions. SQLite stores conversation data in plaintext. The server binds to loopback, Streamlit usage telemetry is disabled, and Git excludes local credentials and runtime data.
+
+## CLI and tests
+
+In PowerShell, reuse a thread ID across processes to continue a conversation. Use `--trace` to inspect executed queries, result counts and routing. Use `--db PATH` to select a separate SQLite database.
 
 ```powershell
-& $py app.py --mode groq --thread live-check --trace "What is a firewall?"
+$py = '.\.venv\Scripts\python.exe'
+$thread = [guid]::NewGuid().ToString()
+& $py app.py --mode offline --thread $thread --trace "Compare IDS and IPS, explain their advantages, and recommend a deployment strategy for a small enterprise."
+& $py app.py --mode offline --thread $thread --trace "What if the company has a limited budget?"
+& $py -m pytest -q
+& $py -m pip check
 ```
 
-A supported live answer shows `Mode: groq`, a `provider_plan` event, accepted evidence assessment and `provider_synthesis`. An unsupported question can finish in `groq-planned` mode with an evidence gap. In `degraded-offline` mode the CLI prints the validation or provider failure that led to the deterministic answer.
+On macOS or Linux, run `./.venv/bin/python -m pytest -q` and `./.venv/bin/python -m pip check`. The behavioral suite uses temporary databases and mocked provider responses. It runs without Groq credentials.
 
-Groq interprets the question and up to four recent user/assistant messages, proposes research objectives and searches, assesses retrieved excerpts, and writes cited findings and recommendations. The application assigns objective IDs and checks both evidence and synthesis. Each SDK request has a 30-second timeout with automatic retries disabled. The maximum per turn is eight objectives, twelve local tool calls, three research rounds and five provider calls.
+## Evidence and limitations
 
-## Workflow and state
+Retrieval is entirely local. The **29 curated entries** comprise eight simulated web records and 21 passages across eight document notes. They cover IDS/IPS, firewalls, zero trust, incident response, DNS, small-business security and AI risk management. The catalog stores original attributed summaries. A supporting excerpt can reproduce wording from a **bundled summary**. Consult the linked publication before quoting the publisher. [Bundled corpus](data/) · [Source verification and authenticated examples](docs/batch-01.5.md)
 
-| Node | Decision and output |
+The corpus cannot answer current pricing questions or cover arbitrary topics. Offline planning recognizes a limited vocabulary. Checking IDs, excerpts and objective coverage helps a reader trace a claim, but a model can still draw an incorrect inference. Future work includes expanding the verified corpus and evaluating claim support across more questions and follow-ups.
+
+## Repository guide
+
+| Location | Contents |
 | --- | --- |
-| Planner | Groq resolves references, distinguishes follow-ups from new topics, identifies constraints and proposes natural-language objectives and tool queries. The offline planner uses subject aliases, corpus terms and requested aspects. |
-| Researcher | Dispatches functions by name. The simulated web index weights publication keywords, titles and summaries. Document retrieval uses BM25 over attributed passages and their curated subject and aspect terms. Each returns up to three hits with scores. |
-| Evaluator | Filters candidates by provenance, scope and lexical relevance. In live mode Groq judges whether candidate excerpts fully, partly or insufficiently support each objective. Uncovered objectives can trigger alternate queries or tools within the turn budget. |
-| Responder | Groq writes statements from approved excerpts. The application validates their citations, renders publisher metadata and identifies gaps. Offline processing and failed synthesis use the deterministic grounded renderer. |
+| [streamlit_app.py](streamlit_app.py), [ui/](ui/), [launch.bat](launch.bat) | Local workspace, presentation, conversation navigation and Windows launcher. |
+| [app.py](app.py), [agent/](agent/) | CLI, LangGraph nodes, retrieval, provider integration and SQLite persistence. |
+| [data/](data/), [tests/](tests/) | Searchable source records and behavioral tests. |
+| [docs/](docs/), [requirements.txt](requirements.txt) | Development checkpoints, reviewed screenshots and the pinned dependency set. |
 
-SQLite persists the graph after each step. The default database is `.runtime/research.sqlite`. Pass `--db PATH` to choose another file. The same database and thread ID resume the conversation. Only completed turns append user and assistant messages. At the next turn the planner resets searches, evidence, decisions, errors and events. Earlier checkpoint snapshots retain the associated passages, queries, scores and URLs. A small adjacent SQLite lock database serializes whole turns across local processes and prevents conflicting updates. A competing invocation may report a busy database and can be retried. [LangGraph persistence](https://docs.langchain.com/oss/python/langgraph/persistence)
-
-## Sources and limits
-
-The corpus contains eight simulated web records and 21 passages across eight local notes. It covers IDS/IPS, firewalls, DNS, zero trust, incident response, small-business cybersecurity, AI systems and AI risk management. Each entry has a stable evidence ID, source ID, publisher, original URL and location. Multiple citations can refer to different passages of one publication. [Source verification and live examples](docs/batch-01.5.md)
-
-The retrievers search bundled data. Offline planning recognizes a limited vocabulary and common follow-up forms. Live claims undergo citation, scope and grounding checks. Related words or a valid citation can still accompany an incorrect inference. The collection lacks current product prices, site measurements and broad general knowledge.
-
-Use public research questions. SQLite stores conversation text and evidence locally in plaintext. Groq mode sends public query context to Groq. LangSmith tracing is disabled during each turn. The virtual environments, secret configuration and runtime databases are excluded from Git.
-
-## Project layout
-
-`app.py` is the CLI. `agent/` contains the graph, planning, tools, provider and persistence. `data/` holds the curated records. `tests/` covers real retrieval, routing, state, citations and provider behavior. For an interface, use `session.ask(question, thread_id)` to execute a turn and `session.snapshot(thread_id)` to restore the latest state and message history. [Batch 01 foundation](docs/batch-01.md) · [Batch 01.5 integration contract](docs/batch-01.5.md)
+For the Windows launch, occupied-port, browser and CLI verification results, see the [delivery checkpoint](docs/batch-03.md).

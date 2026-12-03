@@ -1,7 +1,9 @@
 .venv/
+venv/
 .env
 .env.*
 !.env.example
+.streamlit/secrets.toml
 .runtime/
 *.sqlite*
 *.db
