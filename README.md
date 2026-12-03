@@ -2,6 +2,8 @@
 
 ResearchFlow AI helps a reviewer answer a technical question and inspect the evidence behind the answer. Ask a question in the Streamlit workspace, open a cited passage, and follow up in the same conversation. The workspace and CLI run the same four-node LangGraph agent. This project was built for the SuDu AI Engineer Intern assessment.
 
+[Read the technical report (PDF, 2 pages)](docs/technical-report.pdf)
+
 ![Empty research workspace with suggested topics, a question composer and an Offline or Groq mode selector](docs/assets/workspace.png)
 
 ## Run it locally
@@ -60,6 +62,8 @@ Open the local URL printed in the terminal. The dependency set and launcher were
 </details>
 
 ## How the agent reaches an answer
+
+![LangGraph workflow from Planner through Researcher and Evaluator to Responder. The Evaluator can retry research when evidence is incomplete and budget remains. SQLite saves state by thread.](docs/assets/architecture.png)
 
 | LangGraph node | Observable behavior |
 | --- | --- |
