@@ -11,16 +11,16 @@ from dotenv import dotenv_values
 from agent import persistence
 from agent.contracts import SECRET
 from agent.tools import Corpus
+from ui import library
 from ui.presentation import is_latest, message_parts, render_message, safe
 
 ROOT = Path(__file__).resolve().parent
 DATABASE = Path(os.getenv("RESEARCHFLOW_UI_DATABASE") or ROOT / ".runtime" / "research.sqlite")
-THREAD = re.compile(r"[A-Za-z0-9_.-]{1,80}")
 EXAMPLES = (
     ("Network security", "Compare IDS and IPS for a small enterprise."),
-    ("Network fundamentals", "How does DNS caching affect lookups?"),
-    ("Zero trust", "What role does identity play in zero trust?"),
-    ("AI governance", "How does the AI RMF organize risk management?"),
+    ("Network fundamentals", "What are the trade-offs of DNS caching?"),
+    ("Zero trust", "What is zero trust?"),
+    ("AI governance", "What is the AI Risk Management Framework?"),
 )
 
 
@@ -31,7 +31,11 @@ def new_id():
 def select_thread(thread):
     st.session_state.thread = thread
     st.query_params["thread"] = thread
-    st.session_state.pop("example_question", None)
+    st.session_state.pop("pending_question", None)
+
+
+def start_thread():
+    select_thread(new_id())
 
 
 def storage_error(exc):
@@ -46,87 +50,114 @@ def restore(thread):
         return session.snapshot(thread)
 
 
-def sidebar(corpus):
+def sidebar(corpus, thread, title, recent):
     with st.sidebar:
         st.html('<div class="rf-brand"><span class="rf-mark" aria-hidden="true"><i></i><i></i><i></i>'
-                '</span><span>ResearchFlow <small>AI</small></span></div>'
-                '<p class="rf-description">An evidence-driven research assistant.</p>')
-        if st.button("＋  New conversation", key="new", width="stretch", type="primary"):
-            select_thread(new_id())
-        st.html('<div class="rf-byline">Current conversation</div>'
-                f'<div class="rf-thread">{safe(st.session_state.thread)}</div>')
-        with st.expander("Resume a conversation"):
-            with st.form("resume_form"):
-                thread = st.text_input("Saved conversation ID").strip()
-                if st.form_submit_button("Resume", width="stretch"):
-                    if not THREAD.fullmatch(thread) or SECRET.search(thread):
+                '</span><span>ResearchFlow <small>AI</small></span></div>')
+        st.button("＋  New research", key="new", width="stretch", type="primary",
+                  on_click=start_thread)
+        with st.container(key="library_nav", gap="xxsmall"):
+            label = "Recent research" if recent else "Conversation"
+            st.html(f'<div class="rf-byline">{label}</div>')
+            titles = recent if thread in recent else {thread: title, **recent}
+            for item, name in titles.items():
+                if item == thread:
+                    st.html(f'<div class="rf-active" aria-current="page"><span>Current</span>'
+                            f'<strong>{safe(name)}</strong></div>')
+                else:
+                    # Button labels accept Markdown. Escape punctuation so saved names stay plain text.
+                    label = re.sub(r"([^\w\s])", r"\\\1", name)
+                    st.button(label, key="open_" + item, width="stretch", type="tertiary",
+                              on_click=select_thread, args=(item,))
+        with st.expander("Conversation details"):
+            with st.form("rename_" + thread, border=False):
+                name = st.text_input("Conversation title", value=title, key=f"name_{thread}_{title}")
+                if st.form_submit_button("Save title"):
+                    try:
+                        library.rename(DATABASE, thread, name)
+                    except ValueError:
+                        st.warning("Use a title of 1–80 characters without credentials.")
+                    except (sqlite3.Error, OSError) as exc:
+                        st.error(storage_error(exc))
+                    else:
+                        st.rerun()
+            st.caption("Bookmark this page or keep the conversation ID to reopen it.")
+            st.code(thread, language=None)
+            with st.form("resume_form", border=False):
+                thread_id = st.text_input("Saved conversation ID", key="resume_id").strip()
+                if st.form_submit_button("Resume"):
+                    if not library.THREAD.fullmatch(thread_id) or SECRET.search(thread_id):
                         st.warning("Use a valid conversation ID of up to 80 letters, digits, dots, underscores or hyphens.")
                     else:
                         try:
-                            saved = restore(thread)
+                            saved = restore(thread_id)
                         except (sqlite3.Error, OSError, RuntimeError) as exc:
                             st.error(storage_error(exc))
                         else:
-                            if saved:
-                                select_thread(thread)
+                            if saved.get("messages"):
+                                select_thread(thread_id)
                                 st.rerun()
                             else:
                                 st.warning("No saved conversation has this ID.")
-        st.divider()
-        mode = st.radio("Mode for the next question", ["Offline", "Groq"], horizontal=True, key="requested")
-        configured = bool((os.getenv("GROQ_API_KEY") or
-                           dotenv_values(ROOT / ".env", interpolate=False).get("GROQ_API_KEY") or "").strip())
-        st.caption("Groq credential configured" if configured else "Groq credential missing · offline available")
-        if mode == "Groq":
-            st.caption("Groq receives your question and bounded context." if configured
-                       else "This turn will use the offline fallback until a credential is configured.")
-        st.html(f'<div class="rf-library"><strong>Bundled research corpus</strong>'
-                f'<div class="rf-note">{len(corpus.web)} simulated web records · {len(corpus.notes)} document passages. '
-                'Retrieval searches this local collection.</div></div>')
-        with st.expander("Privacy & storage"):
-            st.write("Conversations are stored locally in SQLite. Groq receives your question, bounded "
-                     "conversation context and selected public evidence. Use public questions only. "
-                     "Offline mode runs entirely on this computer.")
+        with st.container(key="mode_settings", gap="xxsmall"):
+            mode = st.radio("Mode for the next question", ["Offline", "Groq"], horizontal=True, key="requested")
+            configured = bool((os.getenv("GROQ_API_KEY") or
+                               dotenv_values(ROOT / ".env", interpolate=False).get("GROQ_API_KEY") or "").strip())
+            st.caption("Groq credential configured locally" if configured else "Groq credential missing · offline available")
+            if mode == "Groq":
+                st.caption("Groq receives your question and bounded context." if configured
+                           else "With no credential, the next answer uses offline fallback.")
+        with st.expander("Corpus & privacy"):
+            st.write(f"Search covers {len(corpus.web)} bundled web records and {len(corpus.notes)} local document "
+                     "passages. The web index simulates search. Conversations are stored locally in SQLite.")
+            st.write("Use public questions. Groq receives your question, bounded history and selected public "
+                     "evidence. Offline questions stay on this computer.")
     return mode
 
 
 def queue_example(question):
-    st.session_state.example_question = question
+    st.session_state.pending_question = (st.session_state.thread, question)
+
+
+def queue_input(key):
+    queue_example(st.session_state[key])
 
 
 def empty_workspace():
     st.html('<section class="rf-hero"><div class="rf-kicker">Research workspace</div>'
             '<h1>What would you like to <em>research?</em></h1>'
-            '<p>Ask a technical question, explore the cited passages, and follow the work '
-            'from the first search to the final answer.</p></section>')
-    st.html('<div class="rf-byline">Start with a question</div>')
-    with st.container(key="examples"):
-        for offset in (0, 2):
-            for col, (topic, question) in zip(st.columns(2), EXAMPLES[offset:offset + 2]):
-                col.button(f"**{topic}**  \n{question}", width="stretch", key=f"ask_{topic}",
-                           on_click=queue_example, args=(question,))
+            '<p>Explore a technical question through cited evidence from the local collection.</p></section>')
+    st.html('<div class="rf-byline">Suggested questions</div>')
+    with st.container(key="examples", gap=None):
+        for topic, question in EXAMPLES:
+            st.button(f"**{topic}**  \n{question}", width="stretch", key=f"ask_{topic}",
+                      on_click=queue_example, args=(question,))
 
 
-def conversation(state, catalog):
+def conversation(state, catalog, title):
     messages = [message_parts(m) for m in state.get("messages", [])]
     if not messages:
         empty_workspace()
         return
     turns = sum(role == "assistant" for role, _ in messages)
-    st.html(f'<div class="rf-head"><h1>Research conversation</h1><span class="rf-byline">'
+    st.html(f'<div class="rf-head"><h1>{safe(title)}</h1><span class="rf-byline">'
             f'{turns} completed {"turn" if turns == 1 else "turns"}</span></div>')
     paired = is_latest(state, messages)
     earlier = messages[:-2] if paired else messages
-    if earlier:
-        with st.expander(f"Earlier messages ({len(earlier)})", expanded=not paired):
-            if len(earlier) > 8:
-                pages = (len(earlier) + 7) // 8
+    # Keep the preceding exchange in the reading flow. Older pages retain their saved text.
+    archive, previous = earlier[:-2], earlier[-2:]
+    if archive:
+        with st.expander(f"Earlier messages ({len(archive)})"):
+            if len(archive) > 8:
+                pages = (len(archive) + 7) // 8
                 page = st.number_input(f"History page of {pages} (1 is most recent)",
                                        min_value=1, max_value=pages, key=f"history_{st.session_state.thread}")
-                end = len(earlier) - (page - 1) * 8
-                earlier = earlier[max(0, end - 8):end]
-            for role, content in earlier:
+                end = len(archive) - (page - 1) * 8
+                archive = archive[max(0, end - 8):end]
+            for role, content in archive:
                 render_message(role, content)
+    for role, content in previous:
+        render_message(role, content)
     if paired:
         render_message(*messages[-2])
         render_message(*messages[-1], latest=state, catalog=catalog)
@@ -139,27 +170,34 @@ def main():
                        initial_sidebar_state="auto")
     st.html(ROOT / "ui" / "workspace.css")
     url_thread = st.query_params.get("thread")
-    if url_thread and THREAD.fullmatch(url_thread) and not SECRET.search(url_thread):
+    if url_thread and library.THREAD.fullmatch(url_thread) and not SECRET.search(url_thread):
         st.session_state.thread = url_thread
     elif url_thread or "thread" not in st.session_state:
         select_thread(new_id())
         if url_thread:
             st.warning("The conversation link was invalid. A fresh workspace is open.")
     corpus = Corpus()
-    mode = sidebar(corpus)
     thread = st.session_state.thread
     try:
-        state = restore(thread)
+        with persistence.open_session(DATABASE, corpus=corpus) as session:
+            state = session.snapshot(thread)
+            try:
+                title, recent = library.navigation(DATABASE, thread, state, session.snapshot)
+            except (sqlite3.Error, OSError, RuntimeError):
+                title, recent = library.first_title(state) or library.NEW_TITLE, {}
+                st.warning("Recent research is unavailable. Your conversation is still accessible by bookmark or ID.")
     except (sqlite3.Error, OSError, RuntimeError) as exc:
         st.error(storage_error(exc))
         st.stop()
 
+    mode = sidebar(corpus, thread, title, recent)
     body = st.container()
     # Validate the complete submission below. A widget limit can silently truncate a pasted question.
-    entry = st.chat_input("Ask a question or follow-up…", key=f"question_{thread}")
-    pending = st.session_state.pop("example_question", None)
-    question = entry if entry is not None else pending
-    if question is not None:
+    key = f"question_{thread}"
+    st.chat_input("Ask a question or follow-up…", key=key, on_submit=queue_input, args=(key,))
+    pending = st.session_state.pop("pending_question", None)
+    if pending and pending[0] == thread:
+        question = pending[1]
         with body:
             if not question.strip() or len(question.strip()) > 2000:
                 st.warning("Enter a research question between 1 and 2,000 characters.")
@@ -170,14 +208,17 @@ def main():
                     with st.spinner("Researching your question…"), persistence.open_session(
                         DATABASE, groq=mode == "Groq", corpus=corpus
                     ) as session:
-                        state = session.ask(question, thread)
+                        session.ask(question, thread)
                 except (sqlite3.Error, OSError, RuntimeError, ValueError) as exc:
                     st.error(storage_error(exc))
                 except Exception:
                     # Provider and retrieval failures normally arrive as typed, completed state.
                     st.error("The research turn could not finish. Reopen the conversation to check its latest checkpoint.")
+                else:
+                    # Refresh names and navigation from the committed turn without replaying the submission.
+                    st.rerun()
     with body:
-        conversation(state, corpus.catalog)
+        conversation(state, corpus.catalog, title)
 
 
 if __name__ == "__main__":

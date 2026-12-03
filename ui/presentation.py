@@ -71,7 +71,7 @@ def cited_records(state, catalog):
     return records
 
 
-def answer_html(answer, records):
+def answer_html(answer, records, *, historical=False):
     # Only replace the bibliography when every line will be reproduced by a source card.
     bibliography = {
         f"- [{pid}] {p['publisher']}, {p['title']} ({p['locator']}). {p['url']}"
@@ -79,8 +79,14 @@ def answer_html(answer, records):
     }
 
     def inline(text):
-        return re.sub(r"\[([A-Za-z0-9_-]+)\]", lambda m: (
-            f'<span class="rf-cite">{m[0]}</span>' if m[1] in records else m[0]), safe(text))
+        def citation(match):
+            p = records.get(match[1])
+            if p is None:
+                return match[0]
+            return (f'<a href="{safe(p["url"])}" target="_blank" rel="noopener noreferrer" '
+                    f'title="{safe(p["title"])} · {safe(p["locator"])}">'
+                    f'<span class="rf-cite">{match[0]}</span></a>')
+        return re.sub(r"\[([A-Za-z0-9_-]+)\]", citation, safe(text))
 
     blocks = []
     for section in answer.split("\n\n"):
@@ -88,6 +94,10 @@ def answer_html(answer, records):
         if not lines:
             continue
         if lines[0] == "Sources" and bibliography and set(lines[1:]) == bibliography:
+            continue
+        if historical and lines[0] == "Sources":
+            blocks.append('<details class="rf-archive"><summary>Original bibliography</summary>'
+                          + "".join(f"<p>{safe(line)}</p>" for line in lines[1:]) + "</details>")
             continue
         if lines[0] in HEADINGS:
             blocks.append(f"<h3>{safe(lines.pop(0))}</h3>")
@@ -109,6 +119,9 @@ def source_list(records):
     with st.expander(f"Cited passages ({len(records)})"):
         if not records:
             st.caption("No catalog passages are attached to this answer.")
+        else:
+            publications = {p["source_id"] for p in records.values()}
+            st.caption(f'{count_label(len(records), "passage")} from {count_label(len(publications), "publication")} in the local collection.')
         for pid, p in records.items():
             st.html(f'<article class="rf-source"><span class="rf-cite">{safe(pid)}</span>'
                     f'<h3>{safe(p["title"])}</h3><div class="rf-dim">{safe(p["publisher"])}'
@@ -161,70 +174,98 @@ def event_summary(kind, d):
     return "Stage started" if kind == "node_started" else ""
 
 
+def count_label(n: int, name: str) -> str:
+    return f"{n} {name}{'' if n == 1 else 's'}"
+
+
+def trace_groups(events: list[dict]) -> list[tuple[dict, list[dict]]]:
+    """Use actual start events; an evaluator retry creates another pair of visits."""
+    groups = []
+    for entry in events:
+        if entry.get("kind") == "node_started":
+            groups.append((entry, []))
+        elif groups and entry.get("node") == groups[-1][0].get("node"):
+            groups[-1][1].append(entry)
+    return groups
+
+
 def activity(state):
     events = state.get("events", [])
     with st.expander("Research activity"):
-        metrics = []
-        for field, noun in (("rounds", "round"), ("attempted", "retrieval call"),
-                            ("provider_calls", "provider call"), ("evidence", "distinct retrieved passage")):
-            if field in state:
-                value = state[field] if isinstance(state[field], int) else len(state[field])
-                metrics.append(f"{value} {noun}{'' if value == 1 else 's'}")
-        if metrics:
-            st.caption(" · ".join(metrics))
-        for node in ("planner", "researcher", "evaluator", "responder"):
-            entries = [e for e in events if e.get("node") == node]
-            if not entries:
-                continue
-            lines = []
-            if node == "planner" and state.get("resolved"):
-                lines.append("Resolved question · " + state["resolved"])
-                for name in ("constraints", "exclusions"):
-                    if state.get(name):
-                        lines.append(name.title() + " · " + " / ".join(state[name]))
-            current_round = None
+        if not events:
+            st.caption("This checkpoint has no recorded execution events.")
+            return
+        groups = trace_groups(events)
+        invoked = sum(e.get("kind") == "tool_invoked" for e in events)
+        providers = sum(e.get("kind") == "provider_call" for e in events)
+        rounds = {s["details"]["round"] for s, _ in groups if s.get("node") == "researcher" and
+                  "round" in s.get("details", {})}
+        hits = {pid for e in events if e.get("kind") == "tool_result" for pid in e["details"].get("ids", [])}
+        citations = {pid for e in events if e.get("kind") == "completed" for pid in e["details"].get("citations", [])}
+        st.caption(" · ".join([count_label(len(rounds), "round"), count_label(invoked, "retrieval call"),
+                              count_label(providers, "provider call"), f"{len(hits)} retrieved / {len(citations)} cited passages"]))
+        stages = []
+        for start, entries in groups:
+            node = start["node"]
+            round_no = start.get("details", {}).get("round")
+            lines, summary = [], ""
             for e in entries:
                 kind, d = e.get("kind"), e.get("details", {})
-                if kind == "node_started":
-                    current_round = d.get("round")
+                if kind == "objectives":
+                    lines.append("Resolved question · " + d.get("resolved", state.get("resolved", "")))
+                    for attr in ("constraints", "exclusions"):
+                        if d.get(attr):
+                            lines.append(attr.title() + " · " + " / ".join(d[attr]))
+                if kind in {"objectives", "replanned"}:
+                    summary = count_label(len(d.get("objectives", [])), "objective")
+                    for o in d.get("objectives", []):
+                        need = o.get("detail") or " ".join(filter(None, [o.get("topic"), o.get("facet")]))
+                        lines.append(f'{o.get("id", "")} · {need}')
                     continue
+                if kind == "routing":
+                    summary = ("Retry → " if d.get("target") == "researcher" else "Continue → ") + str(d.get("target", "")).title()
+                elif kind == "completed":
+                    summary = count_label(len(d.get("citations", [])), "cited passage")
                 line = event_summary(kind, d)
                 if line:
-                    prefix = f"Round {current_round} · " if current_round else ""
-                    lines.append(prefix + line)
-            if node == "evaluator":
-                lines.extend(coverage_lines(state))
-                if "coverage" in state and "gaps" in state:
-                    incomplete = set(state["gaps"])
-                    supported = sum(bool(ids) and oid not in incomplete for oid, ids in state["coverage"].items())
-                    lines.append(f"Objective coverage · {supported} supported · {len(incomplete)} incomplete")
+                    lines.append((f"Round {round_no} · " if round_no else "") + line)
+            if node == "researcher":
+                summary = count_label(sum(e.get("kind") == "tool_invoked" for e in entries), "retrieval call")
             if node == "responder" and state.get("reason"):
                 lines.append("Completion · " + REASONS.get(state["reason"], "Decision recorded"))
-            items = "".join(f'<p class="rf-detail">{safe(line)}</p>' for line in lines)
-            st.html(f'<section class="rf-stage"><h3>{node.title()}</h3>{items}</section>')
-        if events:
-            st.caption("Coverage records the evaluator’s judgment on bundled passages. It does not measure factual accuracy.")
-            if st.checkbox("Show chronological event log", key="log_" + st.session_state.thread):
-                rows = [f'{e.get("node", "")} / {e.get("kind", "")}  {event_summary(e.get("kind"), e.get("details", {}))}'
-                        for e in events]
-                st.text(SECRET.sub("[credential removed]", "\n".join(rows)))
-        else:
-            st.caption("This checkpoint has no recorded execution events.")
+            detail = "".join(f'<p class="rf-detail">{safe(line)}</p>' for line in lines)
+            round_text = f'<small>Round {safe(round_no)}</small>' if round_no else ""
+            stages.append(f'<li><details><summary><span class="rf-stage-name">{safe(node.title())}</span>'
+                          f'{round_text}<span class="rf-outcome">{safe(summary)}</span></summary>'
+                          f'<div class="rf-stage-notes">{detail}</div></details></li>')
+        if stages:
+            st.html('<ol class="rf-timeline" aria-label="Recorded workflow in execution order">'
+                    + "".join(stages) + "</ol>")
+        if state.get("coverage") and state.get("objectives"):
+            rows = "".join(f'<li>{safe(line)}</li>' for line in coverage_lines(state))
+            st.html('<details class="rf-coverage"><summary>Objective coverage</summary><ul>'
+                    + rows + '</ul></details>')
+        if st.checkbox("Show chronological event log", key="log_" + st.session_state.thread):
+            rows = [f'{e.get("node", "")} / {e.get("kind", "")}  {event_summary(e.get("kind"), e.get("details", {}))}'
+                    for e in events]
+            st.text(SECRET.sub("[credential removed]", "\n".join(rows)))
 
 
 def render_message(role, content, *, latest=None, catalog=None):
     if role == "user":
         st.html(f'<div class="rf-user"><span class="rf-byline">You</span><p>{safe(content)}</p></div>')
         return
-    st.html('<div class="rf-byline">ResearchFlow AI</div>')
     records = cited_records(latest, catalog) if latest is not None else {}
+    status = ""
     if latest is not None:
         mode = latest.get("mode")
         color = " rf-fallback" if mode == "degraded-offline" else ""
-        st.html(f'<div class="rf-meta"><span class="rf-status{color}">{MODES.get(mode, "Mode unavailable")}</span></div>')
+        status = f'<span class="rf-status{color}">{MODES.get(mode, "Mode unavailable")}</span>'
+    st.html(f'<div class="rf-meta"><span class="rf-byline">ResearchFlow AI</span>{status}</div>')
+    if latest is not None:
         for message in dict.fromkeys(recovery(e) for e in latest.get("errors", [])):
             st.warning(message)
-    st.html(answer_html(content, records))
+    st.html(answer_html(content, records, historical=latest is None))
     if latest is not None:
         if "sources" in latest:
             source_list(records)
